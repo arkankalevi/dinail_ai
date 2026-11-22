@@ -1,4 +1,4 @@
-"""Fase 3: bandingkan 3 konfigurasi ukuran blur dengan metrik yang sama.
+"""Fase 3: bandingkan 4 konfigurasi ukuran blur dengan metrik yang sama.
 Threshold dikalibrasi di TRAIN (pusat plateau akurasi), dibandingkan di VAL. TEST tidak disentuh."""
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -13,6 +13,7 @@ CONFIGS = {
     'A_laplacian_lokal_p90': 'blur',
     'B_tenengrad_p95': 'tenengrad',
     'C_laplacian_global': 'lapvar_global',
+    'D_reblur_per_sumbu': 'sharp_axis',
 }
 
 def pred(df, T):
@@ -54,5 +55,11 @@ print(res.T.to_string())
 best = sys.argv[1] if len(sys.argv) > 1 else res.sort_values(['f1', 'acc_val'], ascending=False).iloc[0].konfigurasi
 print('\nDIPAKAI:', best)
 T, vv = store[best]
+if len(sys.argv) > 2:   # override manual threshold blur (hasil uji pemisahan foto asli vs blur sintetis, lihat README)
+    T = dict(T, blur=float(sys.argv[2]), blur_override=True)
+    p = pred(va, T); vv = va.assign(p=p)
+    cm = confusion_matrix(va.y, p, labels=[0, 1])
+    print('OVERRIDE blur =', T['blur'], '| acc_val', round(accuracy_score(va.y, p), 3), '| precision', round(precision_score(va.y, p), 3),
+          '| recall', round(recall_score(va.y, p), 3), '| f1', round(f1_score(va.y, p), 3), '| CM', cm.tolist())
 json.dump(dict(T, config=best), open('results/thresholds.json', 'w'), indent=1)
 vv.to_csv('results/val_predictions.csv', index=False)

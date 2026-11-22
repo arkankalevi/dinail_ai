@@ -1,4 +1,4 @@
 set,n,accuracy,precision,recall,f1,TN,FP,FN,TP
-test (semua),45,0.8,0.912,0.838,0.873,5,3,6,31
-test (foto asli saja),8,0.625,0.0,0.0,0.0,5,3,0,0
-val (referensi),45,0.844,0.969,0.838,0.899,7,1,6,31
+test (semua),45,0.822,0.854,0.946,0.897,2,6,2,35
+test (foto asli saja),8,0.25,0.0,0.0,0.0,2,6,0,0
+val (referensi),45,0.911,0.923,0.973,0.947,5,3,1,36

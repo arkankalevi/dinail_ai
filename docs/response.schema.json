@@ -31,7 +31,7 @@
      "$ref": "#/$defs/SimpleCheck"
     },
     "nail_complete": {
-     "$ref": "#/$defs/SimpleCheck"
+     "$ref": "#/$defs/NailCheck"
     },
     "reference_coin_present": {
      "$ref": "#/$defs/SimpleCheck"
@@ -83,10 +83,30 @@
    "title": "Measurement",
    "type": "object"
   },
+  "NailCheck": {
+   "properties": {
+    "passed": {
+     "description": "true hanya bila jari dan kuku TERVERIFIKASI utuh di dalam foto",
+     "title": "Passed",
+     "type": "boolean"
+    },
+    "verified": {
+     "description": "false bila verifikasi tidak bisa dilakukan (landmark tangan tidak ditemukan)",
+     "title": "Verified",
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "passed",
+    "verified"
+   ],
+   "title": "NailCheck",
+   "type": "object"
+  },
   "RejectionReason": {
    "properties": {
     "code": {
-     "description": "BLURRY | TILTED | NO_REFERENCE | NAIL_CUT_OFF | NOT_A_HAND",
+     "description": "BLURRY | TILTED | NO_REFERENCE | NOT_A_HAND | NAIL_CUT_OFF | NAILS_UNVERIFIED",
      "examples": [
       "BLURRY"
      ],
@@ -143,7 +163,7 @@
  },
  "properties": {
   "api_version": {
-   "default": "1.0",
+   "default": "1.1",
    "title": "Api Version",
    "type": "string"
   },
@@ -155,6 +175,12 @@
   },
   "is_eligible": {
    "title": "Is Eligible",
+   "type": "boolean"
+  },
+  "review_required": {
+   "default": false,
+   "description": "true bila tangan terlihat tetapi jari/kuku belum bisa dipastikan utuh; teruskan ke cek manual admin, jangan langsung menolak customer",
+   "title": "Review Required",
    "type": "boolean"
   },
   "rejection_reasons": {

@@ -149,10 +149,6 @@
       "contentMediaType": "application/octet-stream",
       "title": "File"
      },
-     "photo_type": {
-      "type": "string",
-      "title": "Photo Type"
-     },
      "coin_type": {
       "type": "string",
       "title": "Coin Type"
@@ -176,7 +172,7 @@
       "$ref": "#/components/schemas/SimpleCheck"
      },
      "nail_complete": {
-      "$ref": "#/components/schemas/SimpleCheck"
+      "$ref": "#/components/schemas/NailCheck"
      },
      "reference_coin_present": {
       "$ref": "#/components/schemas/SimpleCheck"
@@ -197,7 +193,7 @@
      "api_version": {
       "type": "string",
       "title": "Api Version",
-      "default": "1.0"
+      "default": "1.1"
      },
      "status": {
       "type": "string",
@@ -268,12 +264,32 @@
     "title": "Measurement",
     "description": "Slot hasil ukur. Diisi modul ukur; sementara selalu null."
    },
+   "NailCheck": {
+    "properties": {
+     "passed": {
+      "type": "boolean",
+      "title": "Passed",
+      "description": "true hanya bila jari dan kuku TERVERIFIKASI utuh di dalam foto"
+     },
+     "verified": {
+      "type": "boolean",
+      "title": "Verified",
+      "description": "false bila verifikasi tidak bisa dilakukan (landmark tangan tidak ditemukan)"
+     }
+    },
+    "type": "object",
+    "required": [
+     "passed",
+     "verified"
+    ],
+    "title": "NailCheck"
+   },
    "RejectionReason": {
     "properties": {
      "code": {
       "type": "string",
       "title": "Code",
-      "description": "BLURRY | TILTED | NO_REFERENCE | NAIL_CUT_OFF | NOT_A_HAND",
+      "description": "BLURRY | TILTED | NO_REFERENCE | NOT_A_HAND | NAIL_CUT_OFF | NAILS_UNVERIFIED",
       "examples": [
        "BLURRY"
       ]
@@ -330,7 +346,7 @@
      "api_version": {
       "type": "string",
       "title": "Api Version",
-      "default": "1.0"
+      "default": "1.1"
      },
      "status": {
       "type": "string",
@@ -341,6 +357,12 @@
      "is_eligible": {
       "type": "boolean",
       "title": "Is Eligible"
+     },
+     "review_required": {
+      "type": "boolean",
+      "title": "Review Required",
+      "description": "true bila tangan terlihat tetapi jari/kuku belum bisa dipastikan utuh; teruskan ke cek manual admin, jangan langsung menolak customer",
+      "default": false
      },
      "rejection_reasons": {
       "items": {

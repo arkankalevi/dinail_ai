@@ -1,6 +1,7 @@
 opencv-python-headless
 mediapipe==0.10.14
 numpy
+scipy
 pandas
 scikit-learn
 fastapi

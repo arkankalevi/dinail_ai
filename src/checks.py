@@ -23,6 +23,26 @@ def blur_score_tenengrad(gray: np.ndarray) -> float:
     return float(np.percentile(g, 95))
 
 
+def _axis_sharp(g0, g1, axis, pct=97, minv=6.0):
+    k = (1, 0) if axis == 0 else (0, 1)
+    d0 = np.abs(cv2.Sobel(g0, cv2.CV_32F, k[0], k[1], ksize=3))
+    d1 = np.abs(cv2.Sobel(g1, cv2.CV_32F, k[0], k[1], ksize=3))
+    m = d0 >= max(float(np.percentile(d0, pct)), minv)
+    if m.sum() < 200:
+        return None
+    return float(1.0 - d1[m].sum() / d0[m].sum())
+
+
+def sharpness_reblur(gray: np.ndarray, sigma: float = 2.0) -> float:
+    """Ketajaman tanpa-referensi: seberapa banyak tepi kuat 'hilang' bila gambar di-blur lagi.
+    Foto tajam kehilangan banyak energi tepi (skor tinggi), foto buram hampir tidak berubah (skor rendah).
+    Dihitung per sumbu (horizontal/vertikal) dan diambil yang terkecil agar blur gerak ikut terdeteksi."""
+    g0 = gray.astype(np.float32)
+    g1 = cv2.GaussianBlur(g0, (0, 0), sigma)
+    v = [x for x in (_axis_sharp(g0, g1, 0), _axis_sharp(g0, g1, 1)) if x is not None]
+    return min(v) if v else 0.0
+
+
 def tilt_angle(gray: np.ndarray):
     """Sudut dominan struktur gambar terhadap sumbu horizontal/vertikal (derajat, -45..45).
     Orientasi gradien dilipat modulo 90 derajat (pakai 4*theta)."""

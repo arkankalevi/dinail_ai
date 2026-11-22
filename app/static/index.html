@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dinail.co | Cek Foto Ukuran Kuku</title>
 <style>
-  :root { --bg:#faf7f5; --card:#ffffff; --text:#2b2326; --muted:#6f6468; --line:#e6dde0; --accent:#c2506f; --ok:#1f7a4d; --okbg:#e4f4ea; --bad:#b3261e; --badbg:#fbe9e7; }
-  @media (prefers-color-scheme: dark) { :root { --bg:#1c1719; --card:#262022; --text:#f1e9ec; --muted:#b5a8ad; --line:#3a3135; --accent:#e07a99; --ok:#6fcf9b; --okbg:#1f3328; --bad:#ff8a80; --badbg:#3a2220; } }
+  :root { --bg:#faf7f5; --card:#ffffff; --text:#2b2326; --muted:#6f6468; --line:#e6dde0; --accent:#c2506f; --ok:#1f7a4d; --okbg:#e4f4ea; --bad:#b3261e; --badbg:#fbe9e7; --warn:#8a5a00; --warnbg:#fff2d6; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#1c1719; --card:#262022; --text:#f1e9ec; --muted:#b5a8ad; --line:#3a3135; --accent:#e07a99; --ok:#6fcf9b; --okbg:#1f3328; --bad:#ff8a80; --badbg:#3a2220; --warn:#ffcc66; --warnbg:#3b3017; } }
   * { box-sizing: border-box; }
   body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--text); line-height:1.5; }
   main { max-width: 640px; margin: 0 auto; padding: 20px 16px 48px; }
@@ -20,10 +20,10 @@
   button { width:100%; padding:12px; border:0; border-radius:10px; background:var(--accent); color:#fff; font-size:1rem; font-weight:600; cursor:pointer; }
   button:disabled { opacity:.55; cursor:not-allowed; }
   .badge { display:inline-block; padding:6px 12px; border-radius:999px; font-weight:700; font-size:.95rem; }
-  .badge.ok { color:var(--ok); background:var(--okbg); } .badge.bad { color:var(--bad); background:var(--badbg); }
+  .badge.ok { color:var(--ok); background:var(--okbg); } .badge.bad { color:var(--bad); background:var(--badbg); } .badge.warn { color:var(--warn); background:var(--warnbg); }
   ul { margin: 8px 0 0; padding-left: 20px; } li { margin: 4px 0; }
   .checks { list-style:none; padding:0; } .checks li { display:flex; justify-content:space-between; gap:8px; border-bottom:1px solid var(--line); padding:8px 0; }
-  .checks li:last-child { border-bottom:0; } .pass { color:var(--ok); font-weight:700; } .fail { color:var(--bad); font-weight:700; }
+  .checks li:last-child { border-bottom:0; } .pass { color:var(--ok); font-weight:700; } .fail { color:var(--bad); font-weight:700; } .unv { color:var(--warn); font-weight:700; }
   .note { color:var(--muted); font-size:.88rem; margin-top:10px; }
   .err { color:var(--bad); background:var(--badbg); border-radius:10px; padding:10px 12px; }
   details { margin-top: 12px; } summary { cursor:pointer; color:var(--muted); font-size:.9rem; }
@@ -42,14 +42,6 @@
       <input id="file" name="file" type="file" accept="image/jpeg,image/png">
     </div>
     <img id="preview" alt="Pratinjau foto">
-    <div class="row">
-      <label for="photo_type">Jenis foto</label>
-      <select id="photo_type" name="photo_type">
-        <option value="">Tidak diketahui</option>
-        <option value="thumb">Jempol</option>
-        <option value="four_fingers">Empat jari</option>
-      </select>
-    </div>
     <div class="row hidden" id="keyrow">
       <label for="apikey">API key</label>
       <input id="apikey" type="password" autocomplete="off" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);font-size:1rem">
@@ -76,7 +68,7 @@
     blur: "Ketajaman foto",
     tilt: "Posisi tidak miring",
     hand_detected: "Tangan terdeteksi",
-    nail_complete: "Kuku utuh di dalam foto",
+    nail_complete: "Jari dan kuku utuh di dalam foto",
     reference_coin_present: "Koin patokan terlihat"
   };
   var $ = function (id) { return document.getElementById(id); };
@@ -103,8 +95,9 @@
   function render(j) {
     show($("error"), false);
     var v = $("verdict");
-    v.textContent = j.is_eligible ? "Foto layak" : "Foto ditolak";
-    v.className = "badge " + (j.is_eligible ? "ok" : "bad");
+    if (j.is_eligible) { v.textContent = "Foto layak"; v.className = "badge ok"; }
+    else if (j.review_required) { v.textContent = "Perlu cek manual"; v.className = "badge warn"; }
+    else { v.textContent = "Foto ditolak"; v.className = "badge bad"; }
 
     var rs = $("reasons"); rs.textContent = "";
     if (!j.is_eligible) {
@@ -124,8 +117,9 @@
       var li = document.createElement("li");
       var name = document.createElement("span"); name.textContent = CHECK_LABELS[k] || k;
       var st = document.createElement("span");
-      st.className = j.checks[k].passed ? "pass" : "fail";
-      st.textContent = j.checks[k].passed ? "Lulus" : "Gagal";
+      var c = j.checks[k];
+      if (c.verified === false) { st.className = "unv"; st.textContent = "Belum terverifikasi"; }
+      else { st.className = c.passed ? "pass" : "fail"; st.textContent = c.passed ? "Lulus" : "Gagal"; }
       li.appendChild(name); li.appendChild(st); cl.appendChild(li);
     });
 
@@ -142,8 +136,6 @@
     if (!f) { showError("Pilih foto terlebih dahulu."); return; }
     var fd = new FormData();
     fd.append("file", f);
-    var pt = $("photo_type").value;
-    if (pt) fd.append("photo_type", pt);
     var btn = $("submit"); btn.disabled = true; btn.textContent = "Memeriksa...";
     var headers = {}; var key = $("apikey").value;
     if (key) headers["X-API-Key"] = key;

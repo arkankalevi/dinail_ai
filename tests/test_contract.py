@@ -19,7 +19,7 @@ def test_success_matches_schema():
         r = post(p)
         assert r.status_code == 200
         validate(r.json(), RESP)
-        assert r.json()["api_version"] == "1.0"
+        assert r.json()["api_version"] == "1.1"
 
 
 def test_error_matches_schema():

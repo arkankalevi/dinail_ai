@@ -3,7 +3,7 @@ import time
 import cv2
 import numpy as np
 from .preprocessing import preprocess
-from .checks import blur_score, blur_score_tenengrad, tilt_angle, find_reference_coin
+from .checks import blur_score, blur_score_tenengrad, tilt_angle, find_reference_coin, sharpness_reblur
 from .hand import mediapipe_landmarks
 from .hand_grabcut import hand_mask
 
@@ -25,6 +25,7 @@ def extract_features(bgr_in: np.ndarray) -> dict:
     f["blur"] = blur_score(gray)
     f["tenengrad"] = blur_score_tenengrad(gray)
     f["lapvar_global"] = float(cv2.Laplacian(gray, cv2.CV_64F).var())
+    f["sharp_axis"] = sharpness_reblur(gray)
     f["tilt"], f["tilt_strength"] = tilt_angle(gray)
     # landmark MediaPipe
     pts = mediapipe_landmarks(bgr)
@@ -75,7 +76,11 @@ def mask_cut_opposite(f, thr):
 
 
 def decide(f: dict, T: dict = DEFAULT_T):
-    """Kembalikan daftar kode alasan penolakan (kosong = layak)."""
+    """Kembalikan daftar kode alasan (kosong = layak).
+    Semua pemeriksaan tangan/kuku harus punya BUKTI POSITIF untuk lulus:
+    - tangan: landmark MediaPipe, atau mask tangan yang masuk akal (butuh koin)
+    - kuku/jari utuh: hanya terverifikasi bila landmark MediaPipe ditemukan dan kelima ujung jari ada di dalam frame
+    """
     r = []
     if f[T.get("blur_key", "blur")] < T["blur"]:
         r.append("BLURRY")
@@ -83,10 +88,11 @@ def decide(f: dict, T: dict = DEFAULT_T):
         r.append("TILTED")
     if (not f["coin_found"]) or f["coin_support"] < T["coin"]:
         r.append("NO_REFERENCE")
-    if f["mask_eval"] and (not f["mp_found"]) and f["mask_area"] < T["hand_area"]:
+    hand_ok = bool(f["mp_found"]) or (bool(f["mask_plausible"]) and f["mask_area"] >= T["hand_area"])
+    if not hand_ok:
         r.append("NOT_A_HAND")
-    # NAIL_CUT_OFF hanya dari landmark MediaPipe; cek berbasis mask dimatikan
-    # karena tidak memisahkan foto layak dan terpotong (lihat laporan Fase 2).
-    if f["mp_cut"]:
+    elif f["mp_found"] and f["mp_cut"]:
         r.append("NAIL_CUT_OFF")
+    elif not f["mp_found"]:
+        r.append("NAILS_UNVERIFIED")   # tangan ada, tetapi jari dan kuku belum bisa dipastikan utuh
     return r

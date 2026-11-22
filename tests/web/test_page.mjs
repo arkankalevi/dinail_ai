@@ -1,5 +1,5 @@
 // Uji halaman web: memuat halaman dari server, memilih foto, kirim, lalu cek tampilan hasil.
-// Pakai: node tests/web/test_page.mjs http://localhost:8000 data/raw/FOTO_006.jpg
+// Pakai: node tests/web/test_page.mjs http://localhost:8000 data/raw/FOTO_006.jpg [foto_benda.jpg]
 import { JSDOM } from "jsdom";
 import fs from "node:fs";
 
@@ -41,10 +41,19 @@ check("tanpa foto: pesan error tampil", d.getElementById("error").textContent.in
 // 2) foto valid -> kartu hasil
 d = await run(fs.readFileSync(photo), "foto.jpg", "image/jpeg");
 check("foto valid: kartu hasil tampil", !d.getElementById("result").classList.contains("hidden"));
-check("foto valid: ada badge", ["Foto layak", "Foto ditolak"].includes(d.getElementById("verdict").textContent));
+check("foto valid: ada badge", ["Foto layak", "Perlu cek manual", "Foto ditolak"].includes(d.getElementById("verdict").textContent));
+check("tidak ada pilihan jenis foto", d.getElementById("photo_type") === null);
 check("foto valid: 5 baris pemeriksaan", d.querySelectorAll("#checks li").length === 5);
 check("foto valid: catatan ukuran dicek admin", d.getElementById("measure").textContent.includes("admin"));
 check("foto valid: JSON mentah terisi", d.getElementById("raw").textContent.includes("is_eligible"));
+
+// 2b) foto benda -> ditolak, tangan tidak terdeteksi
+const objPath = process.argv[4];
+if (objPath && fs.existsSync(objPath)) {
+  d = await run(fs.readFileSync(objPath), "benda.jpg", "image/jpeg");
+  check("foto benda: ditolak", d.getElementById("verdict").textContent === "Foto ditolak");
+  check("foto benda: alasan tangan tidak terdeteksi", d.getElementById("reasons").textContent.includes("tidak terdeteksi"));
+}
 
 // 3) file bukan gambar -> pesan error dari API
 d = await run(Buffer.from("bukan gambar"), "a.jpg", "image/jpeg");

@@ -21,8 +21,9 @@ REASON_TEXT = {
     "BLURRY": ("Foto buram.", "Tahan HP dengan stabil dan pastikan fokus sebelum memotret."),
     "TILTED": ("Foto miring.", "Posisikan HP sejajar dengan meja dan ambil foto dari atas."),
     "NO_REFERENCE": ("Koin patokan tidak terdeteksi.", "Letakkan koin utuh di samping tangan dan pastikan seluruh koin terlihat."),
-    "NAIL_CUT_OFF": ("Kuku terpotong tepi foto.", "Mundurkan kamera agar seluruh ujung jari dan kuku masuk ke frame."),
-    "NOT_A_HAND": ("Tangan tidak terdeteksi.", "Pastikan jempol atau empat jari terlihat jelas di dalam foto."),
+    "NAIL_CUT_OFF": ("Jari atau kuku terpotong tepi foto.", "Mundurkan kamera agar seluruh jari dan kuku terlihat utuh di dalam foto."),
+    "NOT_A_HAND": ("Tangan dan kuku tidak terdeteksi.", "Foto harus memperlihatkan tangan dengan jari dan kuku yang jelas, bukan benda lain."),
+    "NAILS_UNVERIFIED": ("Jari dan kuku belum bisa dipastikan utuh.", "Pastikan seluruh jari dan kuku terlihat jelas dan tidak terpotong, lalu foto ulang. Bila tetap begini, admin akan memeriksa manual."),
 }
 
 app = FastAPI(title="Dinail.co AI Service", version="0.1.0")
@@ -50,15 +51,13 @@ ERROR_RESPONSES = {code: {"model": ErrorResponse} for code in (400, 401, 413, 41
 
 
 @app.post("/validate-photo", response_model=ValidatePhotoResponse, responses=ERROR_RESPONSES)
-def validate_photo(file: UploadFile = File(...), photo_type: str = Form(None), coin_type: str = Form(None),
+def validate_photo(file: UploadFile = File(...), coin_type: str = Form(None),
                    x_api_key: str = Header(None)):
     t0 = time.time()
     if API_KEY and x_api_key != API_KEY:
         return _error(401, "UNAUTHORIZED", "API key tidak valid atau tidak ada.")
     if file.content_type not in ALLOWED_TYPES:
         return _error(415, "UNSUPPORTED_TYPE", "Format file harus JPG atau PNG.")
-    if photo_type not in (None, "", "thumb", "four_fingers"):
-        return _error(400, "INVALID_FILE", "photo_type harus 'thumb' atau 'four_fingers'.")
     data = file.file.read(MAX_UPLOAD_BYTES + 1)
     if len(data) > MAX_UPLOAD_BYTES:
         return _error(413, "FILE_TOO_LARGE", f"Ukuran file melebihi {MAX_UPLOAD_BYTES // (1024 * 1024)} MB.")
@@ -75,19 +74,21 @@ def validate_photo(file: UploadFile = File(...), photo_type: str = Form(None), c
     except Exception:
         return _error(500, "INTERNAL_ERROR", "Terjadi kesalahan saat memproses foto.")
 
+    review = codes == ["NAILS_UNVERIFIED"]
     reasons = [{"code": c, "message": REASON_TEXT[c][0]} for c in codes]
     suggestions = [REASON_TEXT[c][1] for c in codes]
     return {
         "api_version": API_VERSION,
         "status": "ok",
         "is_eligible": len(codes) == 0,
+        "review_required": review,
         "rejection_reasons": reasons,
         "suggestions": suggestions,
         "checks": {
             "blur": {"passed": "BLURRY" not in codes, "score": round(float(f[THRESHOLDS["blur_key"]]), 2)},
             "tilt": {"passed": "TILTED" not in codes, "angle_deg": round(float(f["tilt"]), 1)},
             "hand_detected": {"passed": "NOT_A_HAND" not in codes},
-            "nail_complete": {"passed": "NAIL_CUT_OFF" not in codes},
+            "nail_complete": {"passed": bool(f["mp_found"]) and not f["mp_cut"], "verified": bool(f["mp_found"])},
             "reference_coin_present": {"passed": "NO_REFERENCE" not in codes},
         },
         # slot ukur: diisi modul ukur (bagian lain tim); sementara null dan selalu cek admin

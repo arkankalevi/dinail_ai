@@ -1,10 +1,11 @@
 {
- "blur": 14.715,
+ "blur": 0.45,
  "tilt": 11.0,
  "tilt_min_strength": 0.1,
- "coin": 0.5,
+ "coin": 0.4,
  "cut_frac": 0.03,
  "hand_area": 0.02,
- "blur_key": "lapvar_global",
- "config": "C_laplacian_global"
+ "blur_key": "sharp_axis",
+ "blur_override": true,
+ "config": "D_reblur_per_sumbu"
 }

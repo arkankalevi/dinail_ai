@@ -16,3 +16,8 @@ def test_index_served():
 def test_index_has_no_external_resources():
     html = client.get("/").text
     assert "http://" not in html and "https://" not in html
+
+
+def test_no_photo_type_selector():
+    html = client.get("/").text
+    assert "photo_type" not in html and "Jenis foto" not in html

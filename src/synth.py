@@ -7,15 +7,20 @@ from .hand_grabcut import hand_mask
 
 
 def blur_gauss(bgr, rng):
-    return cv2.GaussianBlur(bgr, (0, 0), float(rng.uniform(3.5, 8.0)))
+    return cv2.GaussianBlur(bgr, (0, 0), float(rng.uniform(1.5, 6.0)))
 
 
 def blur_motion(bgr, rng):
-    k = int(rng.integers(15, 35)) | 1
+    k = int(rng.integers(9, 31)) | 1
     ker = np.zeros((k, k), np.float32); ker[k // 2, :] = 1.0 / k
     M = cv2.getRotationMatrix2D((k / 2 - 0.5, k / 2 - 0.5), float(rng.uniform(0, 180)), 1)
     ker = cv2.warpAffine(ker, M, (k, k)); ker /= max(ker.sum(), 1e-6)
     return cv2.filter2D(bgr, -1, ker)
+
+
+def blur_lowres(bgr, rng):
+    f = int(rng.integers(3, 5)); h, w = bgr.shape[:2]
+    return cv2.resize(cv2.resize(bgr, (max(1, w // f), max(1, h // f)), interpolation=cv2.INTER_AREA), (w, h))
 
 
 def tilt(bgr, rng):
@@ -75,7 +80,8 @@ def cut_nail(bgr, mask, coin):
 def make_synthetic(raw_bgr, rng):
     """Kembalikan dict {kategori: gambar} dari satu foto layak."""
     bgr, gray = preprocess(raw_bgr)
-    out = {"blur": blur_gauss(bgr, rng) if rng.random() < 0.5 else blur_motion(bgr, rng),
+    r = rng.random()
+    out = {"blur": blur_gauss(bgr, rng) if r < 0.4 else blur_motion(bgr, rng) if r < 0.75 else blur_lowres(bgr, rng),
            "tilt": tilt(bgr, rng)}
     coin = find_reference_coin(gray)
     if coin is not None:
