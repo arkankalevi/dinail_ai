@@ -1,0 +1,195 @@
+{
+ "$defs": {
+  "BlurCheck": {
+   "properties": {
+    "passed": {
+     "title": "Passed",
+     "type": "boolean"
+    },
+    "score": {
+     "description": "Skor ketajaman (makin besar makin tajam)",
+     "title": "Score",
+     "type": "number"
+    }
+   },
+   "required": [
+    "passed",
+    "score"
+   ],
+   "title": "BlurCheck",
+   "type": "object"
+  },
+  "Checks": {
+   "properties": {
+    "blur": {
+     "$ref": "#/$defs/BlurCheck"
+    },
+    "tilt": {
+     "$ref": "#/$defs/TiltCheck"
+    },
+    "hand_detected": {
+     "$ref": "#/$defs/SimpleCheck"
+    },
+    "nail_complete": {
+     "$ref": "#/$defs/SimpleCheck"
+    },
+    "reference_coin_present": {
+     "$ref": "#/$defs/SimpleCheck"
+    }
+   },
+   "required": [
+    "blur",
+    "tilt",
+    "hand_detected",
+    "nail_complete",
+    "reference_coin_present"
+   ],
+   "title": "Checks",
+   "type": "object"
+  },
+  "Measurement": {
+   "description": "Slot hasil ukur. Diisi modul ukur; sementara selalu null.",
+   "properties": {
+    "nail_width_mm": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Nail Width Mm"
+    },
+    "suggested_size": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Suggested Size"
+    },
+    "needs_admin_check": {
+     "default": true,
+     "title": "Needs Admin Check",
+     "type": "boolean"
+    }
+   },
+   "title": "Measurement",
+   "type": "object"
+  },
+  "RejectionReason": {
+   "properties": {
+    "code": {
+     "description": "BLURRY | TILTED | NO_REFERENCE | NAIL_CUT_OFF | NOT_A_HAND",
+     "examples": [
+      "BLURRY"
+     ],
+     "title": "Code",
+     "type": "string"
+    },
+    "message": {
+     "examples": [
+      "Foto buram."
+     ],
+     "title": "Message",
+     "type": "string"
+    }
+   },
+   "required": [
+    "code",
+    "message"
+   ],
+   "title": "RejectionReason",
+   "type": "object"
+  },
+  "SimpleCheck": {
+   "properties": {
+    "passed": {
+     "title": "Passed",
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "passed"
+   ],
+   "title": "SimpleCheck",
+   "type": "object"
+  },
+  "TiltCheck": {
+   "properties": {
+    "passed": {
+     "title": "Passed",
+     "type": "boolean"
+    },
+    "angle_deg": {
+     "description": "Penyimpangan dari sumbu horizontal/vertikal, derajat",
+     "title": "Angle Deg",
+     "type": "number"
+    }
+   },
+   "required": [
+    "passed",
+    "angle_deg"
+   ],
+   "title": "TiltCheck",
+   "type": "object"
+  }
+ },
+ "properties": {
+  "api_version": {
+   "default": "1.0",
+   "title": "Api Version",
+   "type": "string"
+  },
+  "status": {
+   "default": "ok",
+   "description": "Selalu 'ok' pada respons 200",
+   "title": "Status",
+   "type": "string"
+  },
+  "is_eligible": {
+   "title": "Is Eligible",
+   "type": "boolean"
+  },
+  "rejection_reasons": {
+   "items": {
+    "$ref": "#/$defs/RejectionReason"
+   },
+   "title": "Rejection Reasons",
+   "type": "array"
+  },
+  "suggestions": {
+   "items": {
+    "type": "string"
+   },
+   "title": "Suggestions",
+   "type": "array"
+  },
+  "checks": {
+   "$ref": "#/$defs/Checks"
+  },
+  "measurement": {
+   "$ref": "#/$defs/Measurement"
+  },
+  "processing_time_ms": {
+   "title": "Processing Time Ms",
+   "type": "integer"
+  }
+ },
+ "required": [
+  "is_eligible",
+  "rejection_reasons",
+  "suggestions",
+  "checks",
+  "measurement",
+  "processing_time_ms"
+ ],
+ "title": "ValidatePhotoResponse",
+ "type": "object"
+}

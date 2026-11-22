@@ -1,0 +1,11 @@
+opencv-python-headless
+mediapipe==0.10.14
+numpy
+pandas
+scikit-learn
+fastapi
+uvicorn[standard]
+python-multipart
+httpx
+pytest
+jsonschema

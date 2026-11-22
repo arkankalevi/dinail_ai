@@ -1,0 +1,423 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "Dinail.co AI Service",
+  "version": "0.1.0"
+ },
+ "paths": {
+  "/health": {
+   "get": {
+    "summary": "Health",
+    "operationId": "health_health_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    }
+   }
+  },
+  "/validate-photo": {
+   "post": {
+    "summary": "Validate Photo",
+    "operationId": "validate_photo_validate_photo_post",
+    "parameters": [
+     {
+      "name": "x-api-key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "title": "X-Api-Key"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_validate_photo_validate_photo_post"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ValidatePhotoResponse"
+        }
+       }
+      }
+     },
+     "400": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Bad Request"
+     },
+     "401": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Unauthorized"
+     },
+     "413": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Request Entity Too Large"
+     },
+     "415": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Unsupported Media Type"
+     },
+     "500": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Internal Server Error"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "components": {
+  "schemas": {
+   "BlurCheck": {
+    "properties": {
+     "passed": {
+      "type": "boolean",
+      "title": "Passed"
+     },
+     "score": {
+      "type": "number",
+      "title": "Score",
+      "description": "Skor ketajaman (makin besar makin tajam)"
+     }
+    },
+    "type": "object",
+    "required": [
+     "passed",
+     "score"
+    ],
+    "title": "BlurCheck"
+   },
+   "Body_validate_photo_validate_photo_post": {
+    "properties": {
+     "file": {
+      "type": "string",
+      "contentMediaType": "application/octet-stream",
+      "title": "File"
+     },
+     "photo_type": {
+      "type": "string",
+      "title": "Photo Type"
+     },
+     "coin_type": {
+      "type": "string",
+      "title": "Coin Type"
+     }
+    },
+    "type": "object",
+    "required": [
+     "file"
+    ],
+    "title": "Body_validate_photo_validate_photo_post"
+   },
+   "Checks": {
+    "properties": {
+     "blur": {
+      "$ref": "#/components/schemas/BlurCheck"
+     },
+     "tilt": {
+      "$ref": "#/components/schemas/TiltCheck"
+     },
+     "hand_detected": {
+      "$ref": "#/components/schemas/SimpleCheck"
+     },
+     "nail_complete": {
+      "$ref": "#/components/schemas/SimpleCheck"
+     },
+     "reference_coin_present": {
+      "$ref": "#/components/schemas/SimpleCheck"
+     }
+    },
+    "type": "object",
+    "required": [
+     "blur",
+     "tilt",
+     "hand_detected",
+     "nail_complete",
+     "reference_coin_present"
+    ],
+    "title": "Checks"
+   },
+   "ErrorResponse": {
+    "properties": {
+     "api_version": {
+      "type": "string",
+      "title": "Api Version",
+      "default": "1.0"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status",
+      "default": "error"
+     },
+     "code": {
+      "type": "string",
+      "title": "Code",
+      "description": "INVALID_FILE | FILE_TOO_LARGE | UNSUPPORTED_TYPE | UNAUTHORIZED | INTERNAL_ERROR"
+     },
+     "message": {
+      "type": "string",
+      "title": "Message"
+     }
+    },
+    "type": "object",
+    "required": [
+     "code",
+     "message"
+    ],
+    "title": "ErrorResponse"
+   },
+   "HTTPValidationError": {
+    "properties": {
+     "detail": {
+      "items": {
+       "$ref": "#/components/schemas/ValidationError"
+      },
+      "type": "array",
+      "title": "Detail"
+     }
+    },
+    "type": "object",
+    "title": "HTTPValidationError"
+   },
+   "Measurement": {
+    "properties": {
+     "nail_width_mm": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Nail Width Mm"
+     },
+     "suggested_size": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Suggested Size"
+     },
+     "needs_admin_check": {
+      "type": "boolean",
+      "title": "Needs Admin Check",
+      "default": true
+     }
+    },
+    "type": "object",
+    "title": "Measurement",
+    "description": "Slot hasil ukur. Diisi modul ukur; sementara selalu null."
+   },
+   "RejectionReason": {
+    "properties": {
+     "code": {
+      "type": "string",
+      "title": "Code",
+      "description": "BLURRY | TILTED | NO_REFERENCE | NAIL_CUT_OFF | NOT_A_HAND",
+      "examples": [
+       "BLURRY"
+      ]
+     },
+     "message": {
+      "type": "string",
+      "title": "Message",
+      "examples": [
+       "Foto buram."
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "code",
+     "message"
+    ],
+    "title": "RejectionReason"
+   },
+   "SimpleCheck": {
+    "properties": {
+     "passed": {
+      "type": "boolean",
+      "title": "Passed"
+     }
+    },
+    "type": "object",
+    "required": [
+     "passed"
+    ],
+    "title": "SimpleCheck"
+   },
+   "TiltCheck": {
+    "properties": {
+     "passed": {
+      "type": "boolean",
+      "title": "Passed"
+     },
+     "angle_deg": {
+      "type": "number",
+      "title": "Angle Deg",
+      "description": "Penyimpangan dari sumbu horizontal/vertikal, derajat"
+     }
+    },
+    "type": "object",
+    "required": [
+     "passed",
+     "angle_deg"
+    ],
+    "title": "TiltCheck"
+   },
+   "ValidatePhotoResponse": {
+    "properties": {
+     "api_version": {
+      "type": "string",
+      "title": "Api Version",
+      "default": "1.0"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status",
+      "description": "Selalu 'ok' pada respons 200",
+      "default": "ok"
+     },
+     "is_eligible": {
+      "type": "boolean",
+      "title": "Is Eligible"
+     },
+     "rejection_reasons": {
+      "items": {
+       "$ref": "#/components/schemas/RejectionReason"
+      },
+      "type": "array",
+      "title": "Rejection Reasons"
+     },
+     "suggestions": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Suggestions"
+     },
+     "checks": {
+      "$ref": "#/components/schemas/Checks"
+     },
+     "measurement": {
+      "$ref": "#/components/schemas/Measurement"
+     },
+     "processing_time_ms": {
+      "type": "integer",
+      "title": "Processing Time Ms"
+     }
+    },
+    "type": "object",
+    "required": [
+     "is_eligible",
+     "rejection_reasons",
+     "suggestions",
+     "checks",
+     "measurement",
+     "processing_time_ms"
+    ],
+    "title": "ValidatePhotoResponse"
+   },
+   "ValidationError": {
+    "properties": {
+     "loc": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "integer"
+        }
+       ]
+      },
+      "type": "array",
+      "title": "Location"
+     },
+     "msg": {
+      "type": "string",
+      "title": "Message"
+     },
+     "type": {
+      "type": "string",
+      "title": "Error Type"
+     },
+     "input": {
+      "title": "Input"
+     },
+     "ctx": {
+      "type": "object",
+      "title": "Context"
+     }
+    },
+    "type": "object",
+    "required": [
+     "loc",
+     "msg",
+     "type"
+    ],
+    "title": "ValidationError"
+   }
+  }
+ }
+}

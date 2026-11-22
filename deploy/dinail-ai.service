@@ -1,0 +1,18 @@
+[Unit]
+Description=Dinail.co AI Service (validasi foto ukuran kuku)
+After=network.target
+
+[Service]
+User=dinail
+Group=dinail
+WorkingDirectory=/opt/dinail-ai
+EnvironmentFile=/etc/dinail-ai.env
+# 1 worker: pemrosesan foto dikunci satu per waktu (MediaPipe), hemat RAM di VPS kecil
+ExecStart=/opt/dinail-ai/venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 1
+Restart=always
+RestartSec=3
+# Batasi memori agar VPS tidak kehabisan RAM (ubah sesuai spesifikasi)
+MemoryMax=1500M
+
+[Install]
+WantedBy=multi-user.target

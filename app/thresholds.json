@@ -1,0 +1,10 @@
+{
+ "blur": 14.715,
+ "tilt": 11.0,
+ "tilt_min_strength": 0.1,
+ "coin": 0.5,
+ "cut_frac": 0.03,
+ "hand_area": 0.02,
+ "blur_key": "lapvar_global",
+ "config": "C_laplacian_global"
+}
