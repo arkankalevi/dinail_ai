@@ -121,7 +121,7 @@ cd tests/web && npm install && cd ../..          # sekali saja
 uvicorn app.main:app --port 8000 &
 node tests/web/test_page.mjs http://localhost:8000 data/raw/FOTO_012.jpg [foto_benda.jpg]
 ```
-Hasil uji saat ini: 24 tes pytest lulus dan 13 pemeriksaan halaman web lulus (jsdom). Jalur deploy (virtualenv bersih + nginx + API key + batas ukuran + rate limit) diuji lokal; deploy ke VPS sebenarnya belum dilakukan.
+Hasil uji saat ini: 24 tes pytest lulus dan 13 pemeriksaan halaman web lulus (jsdom). Latensi di mesin pengembang: rata-rata 0,35 detik, maksimal 0,64 detik per foto (batas 10 detik); uji ulang di VPS. Jalur deploy (virtualenv bersih + nginx + API key + batas ukuran + rate limit) diuji lokal; deploy ke VPS sebenarnya belum dilakukan.
 
 ## Mereproduksi hasil
 ```bash
