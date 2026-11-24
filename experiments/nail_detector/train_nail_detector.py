@@ -126,7 +126,9 @@ def main():
     ap.add_argument('--data', required=True); ap.add_argument('--steps', type=int, default=3000)
     ap.add_argument('--budget', type=float, default=1e9, help='batas detik per sesi (untuk dilanjutkan)')
     ap.add_argument('--ckpt', default='models/nail_unet.pt'); ap.add_argument('--onnx', default='models/nail_unet.onnx')
-    ap.add_argument('--extra', default=None, help='folder berisi images/ dan masks/ tambahan (pseudo-label)')
+    ap.add_argument('--extra', default=None, help='folder berisi images/ dan masks/ tambahan (pseudo-label; file neg_* = negatif tanpa kuku)')
+    ap.add_argument('--init', default=None, help='bobot awal (.pt) untuk fine-tune'); ap.add_argument('--lr', type=float, default=4e-3)
+    ap.add_argument('--pos_repeat', type=int, default=6); ap.add_argument('--neg_repeat', type=int, default=2); ap.add_argument('--use_last', action='store_true')
     a = ap.parse_args()
     os.makedirs(os.path.dirname(a.ckpt), exist_ok=True)
     items = load_dataset(a.data)
@@ -136,17 +138,21 @@ def main():
     if a.extra:
         for p in sorted(glob.glob(f'{a.extra}/images/*.jpg')):
             m = cv2.imread(p.replace('/images/', '/masks/').replace('.jpg', '.png'), 0)
-            if m is not None: train.append((cv2.imread(p), m))
+            if m is not None:
+                rep = a.neg_repeat if os.path.basename(p).startswith('neg_') else a.pos_repeat
+                train += [(cv2.imread(p), m)] * rep
     val = [letterbox(*items[i]) for i in val_idx]
     vx = torch.stack([to_tensor(v[0]) for v in val]); vy = torch.stack([torch.from_numpy((v[1] > 0).astype(np.float32))[None] for v in val])
-    model = UNet(); opt = torch.optim.AdamW(model.parameters(), lr=4e-3, weight_decay=1e-4)
+    model = UNet(); opt = torch.optim.AdamW(model.parameters(), lr=a.lr, weight_decay=1e-4)
+    if a.init and not os.path.exists(a.ckpt):
+        w = torch.load(a.init); model.load_state_dict(w['model'] if 'model' in w else w); print('bobot awal dari', a.init, flush=True)
     step, best = 0, 0.0
     if os.path.exists(a.ckpt):
         ck = torch.load(a.ckpt)
         if 'step' in ck:
             model.load_state_dict(ck['model']); opt.load_state_dict(ck['opt']); step, best = ck['step'], ck['best']; print('lanjut dari langkah', step, flush=True)
-    sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=4e-3, total_steps=a.steps, pct_start=0.1, last_epoch=step - 1 if step else -1) if not step else \
-        torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=4e-3, total_steps=a.steps, pct_start=0.1)
+    sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=a.lr, total_steps=a.steps, pct_start=0.1, last_epoch=step - 1 if step else -1) if not step else \
+        torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=a.lr, total_steps=a.steps, pct_start=0.1)
     if step:
         for _ in range(step): sched.step()
     t0 = time.time(); r = np.random.default_rng(1000 + step); tl = 0.0; n = 0
@@ -164,7 +170,7 @@ def main():
             print(f'langkah {step}/{a.steps} loss {tl / n:.3f} val_iou {vi:.3f} best {best:.3f} ({time.time() - t0:.0f}s)', flush=True); tl = 0.0; n = 0
             if time.time() - t0 > a.budget and step < a.steps:
                 print('budget habis, lanjutkan dengan perintah yang sama'); return
-    model.load_state_dict(torch.load(a.ckpt.replace('.pt', '_best.pt'))); model.eval()
+    model.load_state_dict(torch.load(a.ckpt)['model'] if a.use_last else torch.load(a.ckpt.replace('.pt', '_best.pt'))); model.eval()
     torch.onnx.export(model, torch.zeros(1, 3, S, S), a.onnx, input_names=['input'], output_names=['logits'], opset_version=13, dynamo=False)
     print('ONNX disimpan:', a.onnx)
 

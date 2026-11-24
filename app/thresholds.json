@@ -1,11 +1,14 @@
 {
  "blur": 0.45,
+ "blur_key": "sharp_axis",
+ "sharp_nail": 0.4,
  "tilt": 11.0,
  "tilt_min_strength": 0.1,
  "coin": 0.4,
- "cut_frac": 0.03,
- "hand_area": 0.02,
- "blur_key": "sharp_axis",
- "blur_override": true,
+ "allowed_counts": [
+  1,
+  4,
+  5
+ ],
  "config": "D_reblur_per_sumbu"
 }

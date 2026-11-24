@@ -96,7 +96,6 @@
     show($("error"), false);
     var v = $("verdict");
     if (j.is_eligible) { v.textContent = "Foto layak"; v.className = "badge ok"; }
-    else if (j.review_required) { v.textContent = "Perlu cek manual"; v.className = "badge warn"; }
     else { v.textContent = "Foto ditolak"; v.className = "badge bad"; }
 
     var rs = $("reasons"); rs.textContent = "";
@@ -118,8 +117,9 @@
       var name = document.createElement("span"); name.textContent = CHECK_LABELS[k] || k;
       var st = document.createElement("span");
       var c = j.checks[k];
-      if (c.verified === false) { st.className = "unv"; st.textContent = "Belum terverifikasi"; }
-      else { st.className = c.passed ? "pass" : "fail"; st.textContent = c.passed ? "Lulus" : "Gagal"; }
+      st.className = c.passed ? "pass" : "fail";
+      st.textContent = c.passed ? "Lulus" : "Gagal";
+      if (k === "nail_complete") st.textContent += " (" + c.complete + " dari " + c.detected + " kuku utuh)";
       li.appendChild(name); li.appendChild(st); cl.appendChild(li);
     });
 

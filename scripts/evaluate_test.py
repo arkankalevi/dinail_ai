@@ -27,7 +27,7 @@ rows = [summarize(te, 'test (semua)'), summarize(te[te.source == 'real'], 'test 
 print('recall per kategori (test):', {c: round(float(g.p.mean()), 2) for c, g in te[te.y == 1].groupby('category')})
 print('jumlah per kategori (test):', te.category.value_counts().to_dict())
 pd.DataFrame(rows).to_csv('results/hasil_test.csv', index=False)
-fails = te[te.y != te.p][['image_id', 'source', 'category', 'reasons', 'blur', 'lapvar_global', 'coin_support', 'mp_found', 'mp_cut', 'mask_area']]
+fails = te[te.y != te.p][['image_id', 'source', 'category', 'reasons', 'blur', 'lapvar_global', 'coin_support', 'mp_found', 'n_nails', 'n_cut', 'n_complete', 'sharp_axis']]
 fails.to_csv('results/kasus_gagal_test.csv', index=False)
 print('\nKASUS GAGAL (test):'); print(fails[['image_id', 'category', 'reasons', 'lapvar_global', 'coin_support']].round(2).to_string(index=False))
 real = d[d.source == 'real']

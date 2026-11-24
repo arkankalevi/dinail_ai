@@ -2,11 +2,11 @@
 from typing import List, Optional
 from pydantic import BaseModel, Field
 
-API_VERSION = "1.1"
+API_VERSION = "1.2"
 
 
 class RejectionReason(BaseModel):
-    code: str = Field(..., description="BLURRY | TILTED | NO_REFERENCE | NOT_A_HAND | NAIL_CUT_OFF | NAILS_UNVERIFIED",
+    code: str = Field(..., description="BLURRY | TILTED | NO_REFERENCE | NOT_A_HAND | NAILS_NOT_VISIBLE | NAIL_CUT_OFF | NAILS_INCOMPLETE",
                       examples=["BLURRY"])
     message: str = Field(..., examples=["Foto buram."])
 
@@ -26,8 +26,9 @@ class SimpleCheck(BaseModel):
 
 
 class NailCheck(BaseModel):
-    passed: bool = Field(..., description="true hanya bila jari dan kuku TERVERIFIKASI utuh di dalam foto")
-    verified: bool = Field(..., description="false bila verifikasi tidak bisa dilakukan (landmark tangan tidak ditemukan)")
+    passed: bool = Field(..., description="true bila kuku terdeteksi, semuanya utuh (tidak terpotong tepi foto), dan jumlahnya 1, 4, atau 5")
+    detected: int = Field(..., description="jumlah kuku terdeteksi")
+    complete: int = Field(..., description="jumlah kuku yang utuh di dalam foto")
 
 
 class Checks(BaseModel):
@@ -49,8 +50,6 @@ class ValidatePhotoResponse(BaseModel):
     api_version: str = API_VERSION
     status: str = Field("ok", description="Selalu 'ok' pada respons 200")
     is_eligible: bool
-    review_required: bool = Field(False, description="true bila tangan terlihat tetapi jari/kuku belum bisa dipastikan utuh; "
-                                  "teruskan ke cek manual admin, jangan langsung menolak customer")
     rejection_reasons: List[RejectionReason]
     suggestions: List[str]
     checks: Checks

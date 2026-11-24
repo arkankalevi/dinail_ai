@@ -1,12 +1,24 @@
-# Eksperimen detektor kuku (belum dipakai layanan)
+# Detektor kuku (dipakai layanan)
 
-`train_nail_detector.py` melatih U-Net kecil (PyTorch) untuk segmentasi kuku dari dataset `nails_segmentation` (COCO polygon, 114 gambar) dan mengekspornya ke ONNX (rencana: inferensi lewat `cv2.dnn`, tanpa PyTorch di VPS).
+Model `models/nail_unet.onnx` (0,5 MB): U-Net kecil (kanal 8-16-32-64) untuk segmentasi kuku, dijalankan lewat `cv2.dnn` di layanan (tanpa PyTorch di VPS). PyTorch hanya dipakai saat melatih.
 
-**Status:** dilatih 3000 langkah di CPU satu inti, IoU validasi terbaik hanya **0,22** (loss hampir tidak turun). Belum layak untuk menghitung kuku, jadi **tidak terhubung ke layanan**.
+## Cara model dibuat
+1. **Pra-latih** dari dataset publik `nails_segmentation` (114 gambar, anotasi COCO polygon; Roboflow Universe, CC BY 4.0): 8000 langkah, potongan 128 px, IoU validasi pada gambar web sekitar 0,30.
+   ```bash
+   python train_nail_detector.py --data /path/nails_segmentation_120_dengan_anotasi --steps 8000
+   ```
+2. **Label semu domain tim:** model dijalankan pada foto tim di sesi **train** (jempol harus 1 kuku, empat jari harus 4 kuku). Hanya foto yang hitungannya cocok dengan kebenaran dan lolos penyaringan (11 foto) dipakai sebagai label; ditambah 60 foto benda tanpa tangan sebagai contoh negatif (file `neg_*`).
+3. **Fine-tune** 3000 langkah dari bobot langkah 1:
+   ```bash
+   python train_nail_detector.py --data ... --extra folder_extra --init nail_unet.pt --lr 1.5e-3 --steps 3000 --use_last
+   ```
+Skrip pembuat label semu tidak disertakan (dikerjakan manual dengan `src/nails.py`).
 
-**Untuk dilanjutkan di Colab (GPU):**
-```bash
-pip install torch onnx opencv-python-headless
-python train_nail_detector.py --data /path/nails_segmentation_120_dengan_anotasi --steps 8000
-```
-Ide perbaikan: langkah lebih banyak, kanal U-Net lebih besar (`c=(16,32,64,128)`), tambah foto tim yang dianotasi (`--extra`), lalu pasang model ke layanan untuk menghitung dan memeriksa kuku utuh. Dataset publik tidak di-commit; sitasi dan lisensi ada di `data/public/README.md`.
+## Pasca-proses di layanan (`src/nails.py`)
+Threshold peluang 0,7; buang komponen terlalu kecil/besar; buang komponen yang tertutup lingkaran koin; ukuran antar-kuku harus mirip (0,5x sampai 3x median); kuku yang menyentuh tepi foto dianggap terpotong.
+
+## Hasil dan batasan
+- Hitungan kuku tepat pada 12 dari 16 foto tim sesi val+test (parameter pasca-proses dipilih di 16 foto itu, jadi optimistis) dan 11 dari 16 di train.
+- 40 dari 40 foto benda nyata (tidak dipakai melatih) menghasilkan 0 kuku.
+- Pada tangan utuh berlatar putih (40 foto), 39 terdeteksi dengan jumlah kuku 4 sampai 6 (sering lebih dari 5 karena potongan palsu).
+- Objek berwarna jenuh (mis. kotak merah atau hijau) dapat terbaca sebagai kuku. Data latih kecil; lebih banyak foto tim berlabel akan memperbaiki hasil.

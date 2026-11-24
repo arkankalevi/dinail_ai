@@ -193,7 +193,7 @@
      "api_version": {
       "type": "string",
       "title": "Api Version",
-      "default": "1.1"
+      "default": "1.2"
      },
      "status": {
       "type": "string",
@@ -269,18 +269,24 @@
      "passed": {
       "type": "boolean",
       "title": "Passed",
-      "description": "true hanya bila jari dan kuku TERVERIFIKASI utuh di dalam foto"
+      "description": "true bila kuku terdeteksi, semuanya utuh (tidak terpotong tepi foto), dan jumlahnya 1, 4, atau 5"
      },
-     "verified": {
-      "type": "boolean",
-      "title": "Verified",
-      "description": "false bila verifikasi tidak bisa dilakukan (landmark tangan tidak ditemukan)"
+     "detected": {
+      "type": "integer",
+      "title": "Detected",
+      "description": "jumlah kuku terdeteksi"
+     },
+     "complete": {
+      "type": "integer",
+      "title": "Complete",
+      "description": "jumlah kuku yang utuh di dalam foto"
      }
     },
     "type": "object",
     "required": [
      "passed",
-     "verified"
+     "detected",
+     "complete"
     ],
     "title": "NailCheck"
    },
@@ -289,7 +295,7 @@
      "code": {
       "type": "string",
       "title": "Code",
-      "description": "BLURRY | TILTED | NO_REFERENCE | NOT_A_HAND | NAIL_CUT_OFF | NAILS_UNVERIFIED",
+      "description": "BLURRY | TILTED | NO_REFERENCE | NOT_A_HAND | NAILS_NOT_VISIBLE | NAIL_CUT_OFF | NAILS_INCOMPLETE",
       "examples": [
        "BLURRY"
       ]
@@ -346,7 +352,7 @@
      "api_version": {
       "type": "string",
       "title": "Api Version",
-      "default": "1.1"
+      "default": "1.2"
      },
      "status": {
       "type": "string",
@@ -357,12 +363,6 @@
      "is_eligible": {
       "type": "boolean",
       "title": "Is Eligible"
-     },
-     "review_required": {
-      "type": "boolean",
-      "title": "Review Required",
-      "description": "true bila tangan terlihat tetapi jari/kuku belum bisa dipastikan utuh; teruskan ke cek manual admin, jangan langsung menolak customer",
-      "default": false
      },
      "rejection_reasons": {
       "items": {

@@ -86,19 +86,25 @@
   "NailCheck": {
    "properties": {
     "passed": {
-     "description": "true hanya bila jari dan kuku TERVERIFIKASI utuh di dalam foto",
+     "description": "true bila kuku terdeteksi, semuanya utuh (tidak terpotong tepi foto), dan jumlahnya 1, 4, atau 5",
      "title": "Passed",
      "type": "boolean"
     },
-    "verified": {
-     "description": "false bila verifikasi tidak bisa dilakukan (landmark tangan tidak ditemukan)",
-     "title": "Verified",
-     "type": "boolean"
+    "detected": {
+     "description": "jumlah kuku terdeteksi",
+     "title": "Detected",
+     "type": "integer"
+    },
+    "complete": {
+     "description": "jumlah kuku yang utuh di dalam foto",
+     "title": "Complete",
+     "type": "integer"
     }
    },
    "required": [
     "passed",
-    "verified"
+    "detected",
+    "complete"
    ],
    "title": "NailCheck",
    "type": "object"
@@ -106,7 +112,7 @@
   "RejectionReason": {
    "properties": {
     "code": {
-     "description": "BLURRY | TILTED | NO_REFERENCE | NOT_A_HAND | NAIL_CUT_OFF | NAILS_UNVERIFIED",
+     "description": "BLURRY | TILTED | NO_REFERENCE | NOT_A_HAND | NAILS_NOT_VISIBLE | NAIL_CUT_OFF | NAILS_INCOMPLETE",
      "examples": [
       "BLURRY"
      ],
@@ -163,7 +169,7 @@
  },
  "properties": {
   "api_version": {
-   "default": "1.1",
+   "default": "1.2",
    "title": "Api Version",
    "type": "string"
   },
@@ -175,12 +181,6 @@
   },
   "is_eligible": {
    "title": "Is Eligible",
-   "type": "boolean"
-  },
-  "review_required": {
-   "default": false,
-   "description": "true bila tangan terlihat tetapi jari/kuku belum bisa dipastikan utuh; teruskan ke cek manual admin, jangan langsung menolak customer",
-   "title": "Review Required",
    "type": "boolean"
   },
   "rejection_reasons": {

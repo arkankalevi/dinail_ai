@@ -23,7 +23,7 @@ def calibrate(tr, key):
     v = tr[key]
     blur_grid = np.unique(np.round(np.geomspace(max(v.min(), 1e-3) + 1e-3, v.quantile(0.6), 25), 2))
     rows = []
-    for tb, tt, tc, ha in itertools.product(blur_grid, [8, 10, 12, 15], [0.3, 0.4, 0.5], [0.01, 0.02, 0.04]):
+    for tb, tt, tc, ha in itertools.product(blur_grid, [8, 10, 12, 15], [0.3, 0.4, 0.5], [0.0]):
         T = dict(DEFAULT_T, blur_key=key, blur=float(tb), tilt=tt, coin=tc, hand_area=ha)
         rows.append((accuracy_score(tr.y, pred(tr, T)), T))
     best = max(a for a, _ in rows)

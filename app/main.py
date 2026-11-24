@@ -21,9 +21,10 @@ REASON_TEXT = {
     "BLURRY": ("Foto buram.", "Tahan HP dengan stabil dan pastikan fokus sebelum memotret."),
     "TILTED": ("Foto miring.", "Posisikan HP sejajar dengan meja dan ambil foto dari atas."),
     "NO_REFERENCE": ("Koin patokan tidak terdeteksi.", "Letakkan koin utuh di samping tangan dan pastikan seluruh koin terlihat."),
-    "NAIL_CUT_OFF": ("Jari atau kuku terpotong tepi foto.", "Mundurkan kamera agar seluruh jari dan kuku terlihat utuh di dalam foto."),
+    "NAIL_CUT_OFF": ("Kuku terpotong tepi foto.", "Mundurkan kamera agar seluruh jari dan kuku terlihat utuh di dalam foto."),
     "NOT_A_HAND": ("Tangan dan kuku tidak terdeteksi.", "Foto harus memperlihatkan tangan dengan jari dan kuku yang jelas, bukan benda lain."),
-    "NAILS_UNVERIFIED": ("Jari dan kuku belum bisa dipastikan utuh.", "Pastikan seluruh jari dan kuku terlihat jelas dan tidak terpotong, lalu foto ulang. Bila tetap begini, admin akan memeriksa manual."),
+    "NAILS_NOT_VISIBLE": ("Kuku tidak terlihat.", "Hadapkan kuku ke kamera sehingga seluruh kuku terlihat jelas."),
+    "NAILS_INCOMPLETE": ("Kuku kurang lengkap.", "Perlihatkan 1 kuku (jempol) atau 4 kuku (empat jari) secara utuh dan jelas."),
 }
 
 app = FastAPI(title="Dinail.co AI Service", version="0.1.0")
@@ -74,21 +75,20 @@ def validate_photo(file: UploadFile = File(...), coin_type: str = Form(None),
     except Exception:
         return _error(500, "INTERNAL_ERROR", "Terjadi kesalahan saat memproses foto.")
 
-    review = codes == ["NAILS_UNVERIFIED"]
     reasons = [{"code": c, "message": REASON_TEXT[c][0]} for c in codes]
     suggestions = [REASON_TEXT[c][1] for c in codes]
     return {
         "api_version": API_VERSION,
         "status": "ok",
         "is_eligible": len(codes) == 0,
-        "review_required": review,
         "rejection_reasons": reasons,
         "suggestions": suggestions,
         "checks": {
-            "blur": {"passed": "BLURRY" not in codes, "score": round(float(f[THRESHOLDS["blur_key"]]), 2)},
+            "blur": {"passed": "BLURRY" not in codes, "score": round(float(f[THRESHOLDS["blur_key"]]), 3)},
             "tilt": {"passed": "TILTED" not in codes, "angle_deg": round(float(f["tilt"]), 1)},
-            "hand_detected": {"passed": "NOT_A_HAND" not in codes},
-            "nail_complete": {"passed": bool(f["mp_found"]) and not f["mp_cut"], "verified": bool(f["mp_found"])},
+            "hand_detected": {"passed": bool(f["n_nails"] > 0 or f["mp_found"])},
+            "nail_complete": {"passed": not ({"NOT_A_HAND", "NAILS_NOT_VISIBLE", "NAIL_CUT_OFF", "NAILS_INCOMPLETE"} & set(codes)),
+                              "detected": int(f["n_nails"]), "complete": int(f["n_complete"])},
             "reference_coin_present": {"passed": "NO_REFERENCE" not in codes},
         },
         # slot ukur: diisi modul ukur (bagian lain tim); sementara null dan selalu cek admin

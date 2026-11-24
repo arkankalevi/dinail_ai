@@ -41,9 +41,10 @@ check("tanpa foto: pesan error tampil", d.getElementById("error").textContent.in
 // 2) foto valid -> kartu hasil
 d = await run(fs.readFileSync(photo), "foto.jpg", "image/jpeg");
 check("foto valid: kartu hasil tampil", !d.getElementById("result").classList.contains("hidden"));
-check("foto valid: ada badge", ["Foto layak", "Perlu cek manual", "Foto ditolak"].includes(d.getElementById("verdict").textContent));
+check("foto valid: ada badge", ["Foto layak", "Foto ditolak"].includes(d.getElementById("verdict").textContent));
 check("tidak ada pilihan jenis foto", d.getElementById("photo_type") === null);
 check("foto valid: 5 baris pemeriksaan", d.querySelectorAll("#checks li").length === 5);
+check("foto valid: jumlah kuku tampil", d.getElementById("checks").textContent.includes("kuku utuh"));
 check("foto valid: catatan ukuran dicek admin", d.getElementById("measure").textContent.includes("admin"));
 check("foto valid: JSON mentah terisi", d.getElementById("raw").textContent.includes("is_eligible"));
 

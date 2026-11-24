@@ -1,4 +1,4 @@
-# Kontrak API Layanan AI Validasi Foto, v1.1
+# Kontrak API Layanan AI Validasi Foto, v1.2
 
 Versi dari tim AI (Arkan). Belum disetujui FS: kalau ada perubahan nama atau field, kabari dan versi dinaikkan.
 Sumber kebenaran mesin: `docs/openapi.json` (juga di `/docs` dan `/openapi.json` pada server), `docs/response.schema.json`, `docs/error.schema.json`.
@@ -14,7 +14,7 @@ Sumber kebenaran mesin: `docs/openapi.json` (juga di `/docs` dan `/openapi.json`
 
 ## `GET /health`
 ```json
-{"status": "ok", "api_version": "1.1", "config": "D_reblur_per_sumbu", "auth_required": false}
+{"status": "ok", "api_version": "1.2", "config": "D_reblur_per_sumbu", "auth_required": false}
 ```
 
 ## `POST /validate-photo`
@@ -25,40 +25,41 @@ Sumber kebenaran mesin: `docs/openapi.json` (juga di `/docs` dan `/openapi.json`
 | `file` | ya | JPG atau PNG, maksimal 10 MB (`MAX_UPLOAD_MB`) |
 | `coin_type` | tidak | Diteruskan ke slot ukur; belum dipakai |
 
-Jenis foto (jempol/empat jari) **tidak lagi dikirim**; layanan tidak memakainya.
+Jenis foto (jempol/empat jari) tidak dikirim; layanan menentukannya dari jumlah kuku yang terlihat.
 
 ```bash
 curl -X POST http://HOST:8000/validate-photo -H "X-API-Key: KUNCI_ANDA" -F "file=@foto.jpg;type=image/jpeg"
 ```
 
-### Tiga hasil yang mungkin (HTTP 200)
-| Kondisi | `is_eligible` | `review_required` | Tindakan back-end |
-|---|---|---|---|
-| Layak: tangan, jari, dan kuku terverifikasi utuh, koin ada, tajam, tidak miring | `true` | `false` | simpan dan tampilkan di antrean admin |
-| Perlu cek manual: tangan terlihat tetapi jari/kuku belum bisa dipastikan utuh (`NAILS_UNVERIFIED` saja) | `false` | `true` | status konsultasi "menunggu cek manual"; jangan menolak customer |
-| Ditolak: ada alasan lain | `false` | `false` | tampilkan `rejection_reasons[].message` dan `suggestions[]`, minta foto ulang |
+### Aturan kelayakan
+Foto **layak** (`is_eligible: true`) hanya bila semuanya terpenuhi:
+1. Tajam, tidak miring.
+2. Koin patokan terlihat.
+3. Kuku terdeteksi, **semuanya utuh** (tidak menyentuh tepi foto), dan jumlahnya **1** (jempol), **4** (empat jari), atau **5** (semua jari).
 
-### Contoh: layak
+Selain itu foto ditolak. Tidak ada status "cek manual" dari layanan ini.
+
+### Contoh: layak (empat jari)
 ```json
 {
-  "api_version": "1.1", "status": "ok", "is_eligible": true, "review_required": false,
+  "api_version": "1.2", "status": "ok", "is_eligible": true,
   "rejection_reasons": [], "suggestions": [],
   "checks": {
-    "blur": {"passed": true, "score": 0.71},
+    "blur": {"passed": true, "score": 0.711},
     "tilt": {"passed": true, "angle_deg": 0.9},
     "hand_detected": {"passed": true},
-    "nail_complete": {"passed": true, "verified": true},
+    "nail_complete": {"passed": true, "detected": 4, "complete": 4},
     "reference_coin_present": {"passed": true}
   },
   "measurement": {"nail_width_mm": null, "suggested_size": null, "needs_admin_check": true},
-  "processing_time_ms": 539
+  "processing_time_ms": 1020
 }
 ```
 
-### Contoh: foto benda (bukan tangan)
+### Contoh: foto bukan tangan
 ```json
 {
-  "api_version": "1.1", "status": "ok", "is_eligible": false, "review_required": false,
+  "api_version": "1.2", "status": "ok", "is_eligible": false,
   "rejection_reasons": [
     {"code": "NO_REFERENCE", "message": "Koin patokan tidak terdeteksi."},
     {"code": "NOT_A_HAND", "message": "Tangan dan kuku tidak terdeteksi."}
@@ -69,7 +70,7 @@ curl -X POST http://HOST:8000/validate-photo -H "X-API-Key: KUNCI_ANDA" -F "file
     "blur": {"passed": true, "score": 0.62},
     "tilt": {"passed": true, "angle_deg": 1.2},
     "hand_detected": {"passed": false},
-    "nail_complete": {"passed": false, "verified": false},
+    "nail_complete": {"passed": false, "detected": 0, "complete": 0},
     "reference_coin_present": {"passed": false}
   },
   "measurement": {"nail_width_mm": null, "suggested_size": null, "needs_admin_check": true},
@@ -78,15 +79,27 @@ curl -X POST http://HOST:8000/validate-photo -H "X-API-Key: KUNCI_ANDA" -F "file
 ```
 `rejection_reasons[i]` berpasangan dengan `suggestions[i]`.
 
-### Aturan
-- `blur.score` adalah skor ketajaman (0 sampai 1, makin besar makin tajam); lulus bila >= 0,45.
-- **Semua pemeriksaan tangan dan kuku butuh bukti positif.** `hand_detected` lulus hanya bila tangan terdeteksi. `nail_complete.passed` lulus hanya bila jari dan kuku **terverifikasi** utuh (`verified: true`); bila tidak bisa diverifikasi, `verified: false` dan hasilnya perlu cek manual.
+### Kode alasan
+| Kode | Arti |
+|---|---|
+| `BLURRY` | foto buram (skor ketajaman < 0,45, atau area kuku buram) |
+| `TILTED` | foto miring |
+| `NO_REFERENCE` | koin patokan tidak terdeteksi |
+| `NOT_A_HAND` | tidak ada tangan atau kuku |
+| `NAILS_NOT_VISIBLE` | tangan terdeteksi, tetapi kuku tidak terlihat |
+| `NAIL_CUT_OFF` | ada kuku yang terpotong tepi foto |
+| `NAILS_INCOMPLETE` | jumlah kuku utuh bukan 1, 4, atau 5 |
+
+Daftar bisa bertambah; tampilkan `message`, jangan gagal pada kode yang tidak dikenal.
+
+### Aturan lain
+- `blur.score`: ketajaman 0 sampai 1 (makin besar makin tajam), lulus bila >= 0,45.
+- `nail_complete.detected` = jumlah kuku terdeteksi, `complete` = jumlah yang utuh.
 - `status` pada 200 selalu `"ok"`. Penolakan foto **bukan** error HTTP.
 - `measurement` selalu ada; `nail_width_mm` dan `suggested_size` bernilai `null` sampai modul ukur tersambung; `needs_admin_check` selalu `true`.
-- Kode alasan: `BLURRY`, `TILTED`, `NO_REFERENCE`, `NOT_A_HAND`, `NAIL_CUT_OFF`, `NAILS_UNVERIFIED`. Daftar bisa bertambah; tampilkan `message`, jangan gagal pada kode yang tidak dikenal.
 
 ### Respons error
-`{"api_version": "1.1", "status": "error", "code": "...", "message": "..."}`
+`{"api_version": "1.2", "status": "error", "code": "...", "message": "..."}`
 
 | HTTP | `code` | Kondisi |
 |---|---|---|
@@ -98,8 +111,10 @@ curl -X POST http://HOST:8000/validate-photo -H "X-API-Key: KUNCI_ANDA" -F "file
 
 ## Saran penanganan di back-end (Express)
 - Simpan foto ke Supabase Storage lebih dulu, lalu panggil layanan ini.
+- `is_eligible: false`: tampilkan `rejection_reasons[].message` dan `suggestions[]`, minta foto ulang.
 - Layanan error, timeout, atau 5xx: set status konsultasi **"menunggu cek manual"** dan lanjutkan (rencana cadangan Project Plan).
 
 ## Riwayat versi
-- **v1.1:** menghapus `photo_type`; menambah `review_required`, kode `NAILS_UNVERIFIED`, dan `checks.nail_complete.verified`; pemeriksaan tangan/kuku wajib bukti positif; metrik ketajaman diganti (skala 0 sampai 1).
-- v1.0: versi pertama (menambah `api_version`, skema, `X-API-Key`, kode 401).
+- **v1.2:** deteksi kuku sungguhan (U-Net); `nail_complete` kini berisi `detected` dan `complete`; kode baru `NAILS_NOT_VISIBLE` dan `NAILS_INCOMPLETE`; status "cek manual" (`review_required`, `NAILS_UNVERIFIED`) dihapus; kelayakan mensyaratkan 1, 4, atau 5 kuku utuh.
+- v1.1: menghapus `photo_type`; menambah `review_required` dan `NAILS_UNVERIFIED` (dicabut di v1.2).
+- v1.0: versi pertama.

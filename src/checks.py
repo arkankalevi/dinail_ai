@@ -60,7 +60,7 @@ def tilt_angle(gray: np.ndarray):
     return ang, strength
 
 
-def find_reference_coin(gray: np.ndarray, exclude_pts=None, min_frac: float = 0.025, max_frac: float = 0.10):
+def find_reference_coin(gray: np.ndarray, exclude_pts=None, min_frac: float = 0.025, max_frac: float = 0.10, exclude_mask=None):
     """Pengecekan koin sederhana (khusus validasi 'tanpa patokan').
     Bukan pengukur skala; deteksi koin lengkap adalah modul terpisah."""
     h, w = gray.shape
@@ -74,6 +74,12 @@ def find_reference_coin(gray: np.ndarray, exclude_pts=None, min_frac: float = 0.
     edges = cv2.Canny(g, 60, 150)
     best, best_s = None, 0.0
     for cx, cy, r in circles[0]:
+        if exclude_mask is not None:
+            # lingkaran yang sebagian besar menimpa kuku bukan koin
+            disk = np.zeros_like(exclude_mask)
+            cv2.circle(disk, (int(cx), int(cy)), max(int(r * 0.9), 1), 255, -1)
+            if (exclude_mask[disk > 0] > 0).mean() > 0.2:
+                continue
         if exclude_pts is not None and len(exclude_pts):
             # lingkaran tepat di ujung jari (kuku) bukan koin
             if np.min(np.hypot(exclude_pts[:, 0] - cx, exclude_pts[:, 1] - cy)) < 1.3 * r:
@@ -94,3 +100,22 @@ def find_reference_coin(gray: np.ndarray, exclude_pts=None, min_frac: float = 0.
         if s > best_s and inside:
             best, best_s = (float(cx), float(cy), float(r)), s
     return (best, best_s) if best else None
+
+
+def find_circles(gray: np.ndarray, min_frac: float = 0.025, max_frac: float = 0.14):
+    """Semua lingkaran kandidat (cx, cy, r, dukungan tepi), tanpa pemilihan koin."""
+    h, w = gray.shape
+    m = max(h, w)
+    g = cv2.medianBlur(gray, 5)
+    circles = cv2.HoughCircles(g, cv2.HOUGH_GRADIENT_ALT, dp=1.5, minDist=m / 10, param1=200, param2=0.8,
+                               minRadius=int(min_frac * m), maxRadius=int(max_frac * m))
+    if circles is None:
+        return []
+    ed = cv2.dilate(cv2.Canny(g, 60, 150), np.ones((5, 5), np.uint8))
+    out = []
+    t = np.linspace(0, 2 * np.pi, 120, endpoint=False)
+    for cx, cy, r in circles[0]:
+        xs = np.clip((cx + r * np.cos(t)).astype(int), 0, w - 1)
+        ys = np.clip((cy + r * np.sin(t)).astype(int), 0, h - 1)
+        out.append((float(cx), float(cy), float(r), float((ed[ys, xs] > 0).mean())))
+    return out
