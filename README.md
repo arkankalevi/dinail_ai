@@ -119,7 +119,7 @@ uvicorn app.main:app --port 8000 &
 node tests/web/test_page.mjs http://localhost:8000 data/raw/FOTO_012.jpg [foto_benda.jpg]
 python scripts/scenario_check.py [folder_foto_benda] # uji skenario keluhan
 ```
-Hasil uji saat ini: 33 tes pytest lulus dan 14 pemeriksaan halaman web lulus (jsdom). Latensi di mesin pengembang di bawah 1 detik per foto (batas 10 detik); uji ulang di VPS.
+Hasil uji saat ini: 33 tes pytest lulus dan 14 pemeriksaan halaman web lulus (jsdom). Latensi di mesin pengembang: rata-rata 0,38 detik, maksimal 0,66 detik per foto (batas 10 detik); uji ulang di VPS.
 
 ## Mereproduksi hasil
 ```bash
