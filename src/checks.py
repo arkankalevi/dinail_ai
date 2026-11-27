@@ -102,12 +102,12 @@ def find_reference_coin(gray: np.ndarray, exclude_pts=None, min_frac: float = 0.
     return (best, best_s) if best else None
 
 
-def find_circles(gray: np.ndarray, min_frac: float = 0.025, max_frac: float = 0.14):
+def find_circles(gray: np.ndarray, min_frac: float = 0.02, max_frac: float = 0.16, param1: float = 150, param2: float = 0.8):
     """Semua lingkaran kandidat (cx, cy, r, dukungan tepi), tanpa pemilihan koin."""
     h, w = gray.shape
     m = max(h, w)
     g = cv2.medianBlur(gray, 5)
-    circles = cv2.HoughCircles(g, cv2.HOUGH_GRADIENT_ALT, dp=1.5, minDist=m / 10, param1=200, param2=0.8,
+    circles = cv2.HoughCircles(g, cv2.HOUGH_GRADIENT_ALT, dp=1.5, minDist=m / 12, param1=param1, param2=param2,
                                minRadius=int(min_frac * m), maxRadius=int(max_frac * m))
     if circles is None:
         return []
@@ -119,3 +119,86 @@ def find_circles(gray: np.ndarray, min_frac: float = 0.025, max_frac: float = 0.
         ys = np.clip((cy + r * np.sin(t)).astype(int), 0, h - 1)
         out.append((float(cx), float(cy), float(r), float((ed[ys, xs] > 0).mean())))
     return out
+
+
+COIN_LAP = 2.7   # rata-rata |Laplacian| di dalam koin (koin 2,8 sampai 9,3; kuku median 2,2)
+COIN_SAT = 55    # rata-rata saturasi HSV (koin median 25; kuku median 76)
+
+
+def _coin_like(gray, hsv_s, lap, cx, cy, r):
+    d = np.zeros(gray.shape, np.uint8)
+    cv2.circle(d, (int(cx), int(cy)), max(int(r * 0.7), 1), 255, -1)
+    mk = d > 0
+    return float(lap[mk].mean()) >= COIN_LAP and float(hsv_s[mk].mean()) <= COIN_SAT
+
+
+def pick_coin(bgr: np.ndarray, gray: np.ndarray, circles, tips=None, min_support: float = 0.45):
+    """Pilih koin patokan dari lingkaran kandidat berdasarkan tampilannya: utuh di dalam frame, relief tinggi dan
+    keabu-abuan (bukan kulit/kuku), tidak tepat di ujung jari. Bila tidak ada, coba Hough yang lebih longgar.
+    Kembalikan (cx, cy, r, support) atau None."""
+    h, w = gray.shape
+    lap = np.abs(cv2.Laplacian(cv2.GaussianBlur(gray, (0, 0), 1.0), cv2.CV_32F))
+    hsv_s = cv2.cvtColor(bgr, cv2.COLOR_BGR2HSV)[..., 1]
+
+    def best(cs):
+        out = []
+        for cx, cy, r, sup in cs:
+            if not (cx - r >= 0 and cy - r >= 0 and cx + r <= w and cy + r <= h):
+                continue
+            if tips is not None and len(tips) and np.min(np.hypot(tips[:, 0] - cx, tips[:, 1] - cy)) < 1.0 * r:
+                continue
+            if not _coin_like(gray, hsv_s, lap, cx, cy, r):
+                continue
+            out.append((cx, cy, r, sup))
+        return max(out, key=lambda c: c[3]) if out else None
+
+    b = best(circles)
+    if b is None or b[3] < min_support:
+        b2 = best(find_circles(gray, param1=100, param2=0.6))
+        if b2 is not None and (b is None or b2[3] > b[3]):
+            b = b2
+    return b
+
+
+def _best_free_circle(gray, circles, nail_mask, tips):
+    h, w = gray.shape
+    out = []
+    for cx, cy, r, sup in circles:
+        if not (cx - r >= 0 and cy - r >= 0 and cx + r <= w and cy + r <= h):
+            continue
+        if nail_mask is not None:
+            disk = np.zeros_like(nail_mask)
+            cv2.circle(disk, (int(cx), int(cy)), max(int(r * 0.9), 1), 255, -1)
+            if (nail_mask[disk > 0] > 0).mean() > 0.2:
+                continue
+        if tips is not None and len(tips) and np.min(np.hypot(tips[:, 0] - cx, tips[:, 1] - cy)) < 1.3 * r:
+            continue
+        out.append((cx, cy, r, sup))
+    return max(out, key=lambda c: c[3]) if out else None
+
+
+def pick_coin_by_mask(gray: np.ndarray, circles, nail_mask=None, tips=None, min_support: float = 0.45):
+    """Pilihan utama: lingkaran terbaik yang utuh di frame, tidak menimpa kuku, dan tidak tepat di ujung jari.
+    Bila belum ada yang cukup kuat, coba Hough yang lebih longgar."""
+    b = _best_free_circle(gray, circles, nail_mask, tips)
+    if b is None or b[3] < min_support:
+        b2 = _best_free_circle(gray, find_circles(gray, param1=100, param2=0.6), nail_mask, tips)
+        if b2 is not None and (b is None or b2[3] > b[3]):
+            b = b2
+    return b
+
+
+MAIN_COIN_LAP = 2.0   # koin asli: rata-rata |Laplacian| >= 2,0 pada hampir semua foto; lingkaran palsu (kulit, kain) biasanya lebih rendah
+MAIN_COIN_SAT = 70    # koin keabu-abuan (saturasi maks 67 pada foto tim); kulit/kuku jauh lebih jenuh
+
+
+def coin_appearance_ok(bgr, gray, coin):
+    """Lingkaran terpilih harus berpenampilan koin (relief cukup dan tidak sejenuh kulit)."""
+    if coin is None:
+        return None
+    lap = np.abs(cv2.Laplacian(cv2.GaussianBlur(gray, (0, 0), 1.0), cv2.CV_32F))
+    sat = cv2.cvtColor(bgr, cv2.COLOR_BGR2HSV)[..., 1]
+    d = np.zeros(gray.shape, np.uint8)
+    cv2.circle(d, (int(coin[0]), int(coin[1])), max(int(coin[2] * 0.7), 1), 255, -1)
+    mk = d > 0
+    return coin if (float(lap[mk].mean()) >= MAIN_COIN_LAP and float(sat[mk].mean()) <= MAIN_COIN_SAT) else None

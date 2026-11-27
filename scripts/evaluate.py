@@ -5,7 +5,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import itertools, json
 import numpy as np, pandas as pd
 from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score, confusion_matrix
-from src.features import decide, DEFAULT_T
+from src.features import decide, DEFAULT_T, photo_type_from_name
 
 d = pd.read_csv('results/features.csv')
 d['y'] = (d.category != 'layak').astype(int)          # 1 = tidak layak
@@ -17,7 +17,7 @@ CONFIGS = {
 }
 
 def pred(df, T):
-    return df.apply(lambda r: int(len(decide(r.to_dict(), T)) > 0), axis=1)
+    return df.apply(lambda r: int(len(decide(r.to_dict(), T, photo_type_from_name(r.image_id))) > 0), axis=1)
 
 def calibrate(tr, key):
     v = tr[key]

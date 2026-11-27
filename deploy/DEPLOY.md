@@ -33,7 +33,7 @@ Dari laptop, dengan satu foto uji:
 ```bash
 bash deploy/smoke_test.sh http://IP_VPS KUNCI_API /path/ke/foto_uji.jpg
 ```
-Hasil yang diharapkan: `/health` berisi `"auth_required":true`; tanpa key = **HTTP 401**; dengan key = **HTTP 200** dan JSON hasil (waktu total di bawah 10 detik); file rusak = **HTTP 400**.
+Hasil yang diharapkan: `/health` berisi `"auth_required":true`; tanpa key = **HTTP 401**; dengan key = **HTTP 200** dan JSON hasil (waktu total di bawah 10 detik); file rusak = **HTTP 422**.
 
 Uji lewat browser: buka `http://IP_VPS/`, masukkan API key, unggah foto.
 

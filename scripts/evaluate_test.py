@@ -4,12 +4,12 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import json
 import pandas as pd
 from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score, confusion_matrix
-from src.features import decide
+from src.features import decide, photo_type_from_name
 
 T = json.load(open('app/thresholds.json'))
 d = pd.read_csv('results/features.csv')
 d['y'] = (d.category != 'layak').astype(int)
-d['reasons'] = d.apply(lambda r: ','.join(decide(r.to_dict(), T)), axis=1)
+d['reasons'] = d.apply(lambda r: ','.join(decide(r.to_dict(), T, photo_type_from_name(r.image_id))), axis=1)
 d['p'] = (d.reasons != '').astype(int)
 
 def summarize(df, name):
@@ -27,7 +27,7 @@ rows = [summarize(te, 'test (semua)'), summarize(te[te.source == 'real'], 'test 
 print('recall per kategori (test):', {c: round(float(g.p.mean()), 2) for c, g in te[te.y == 1].groupby('category')})
 print('jumlah per kategori (test):', te.category.value_counts().to_dict())
 pd.DataFrame(rows).to_csv('results/hasil_test.csv', index=False)
-fails = te[te.y != te.p][['image_id', 'source', 'category', 'reasons', 'blur', 'lapvar_global', 'coin_support', 'mp_found', 'n_nails', 'n_cut', 'n_complete', 'sharp_axis']]
+fails = te[te.y != te.p][['image_id', 'source', 'category', 'reasons', 'blur', 'lapvar_global', 'coin_support', 'n_nails', 'n_cut', 'sharp_axis', 'tilt']]
 fails.to_csv('results/kasus_gagal_test.csv', index=False)
 print('\nKASUS GAGAL (test):'); print(fails[['image_id', 'category', 'reasons', 'lapvar_global', 'coin_support']].round(2).to_string(index=False))
 real = d[d.source == 'real']

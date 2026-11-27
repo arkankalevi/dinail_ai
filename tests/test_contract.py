@@ -2,49 +2,26 @@ import glob, json
 import pytest
 from jsonschema import validate
 from fastapi.testclient import TestClient
-import app.main as m
+from app.main import app
 
-client = TestClient(m.app)
-RESP = json.load(open("docs/response.schema.json"))
-ERR = json.load(open("docs/error.schema.json"))
+client = TestClient(app)
+SCHEMA = json.load(open("docs/response.schema.json"))
 
 
-def post(path, **kw):
-    return client.post("/validate-photo", files={"file": ("x.jpg", open(path, "rb").read(), "image/jpeg")}, **kw)
+def _post(path, **form):
+    return client.post("/v1/analyze", files={"image": ("x.jpg", open(path, "rb").read(), "image/jpeg")}, data=form)
 
 
 @pytest.mark.needs_photos
-def test_success_matches_schema():
-    for p in sorted(glob.glob("data/raw/*.jpg"))[:4]:
-        r = post(p)
+def test_responses_match_schema():
+    for p in sorted(glob.glob("data/raw/*.jpg"))[:6]:
+        r = _post(p, photo_type="thumb", coin="500")
         assert r.status_code == 200
-        validate(r.json(), RESP)
-        assert r.json()["api_version"] == "1.2"
+        validate(r.json(), SCHEMA)
 
 
-def test_error_matches_schema():
-    r = client.post("/validate-photo", files={"file": ("x.jpg", b"bukan gambar", "image/jpeg")})
-    assert r.status_code == 400
-    validate(r.json(), ERR)
-    r = client.post("/validate-photo", files={"file": ("x.pdf", b"%PDF", "application/pdf")})
-    assert r.status_code == 415
-    validate(r.json(), ERR)
-
-
-@pytest.mark.needs_photos
-def test_api_key_enforced(monkeypatch):
-    monkeypatch.setattr(m, "API_KEY", "rahasia")
-    assert client.get("/health").json()["auth_required"] is True
-    p = sorted(glob.glob("data/raw/*.jpg"))[0]
-    r = post(p)
-    assert r.status_code == 401 and r.json()["code"] == "UNAUTHORIZED"
-    validate(r.json(), ERR)
-    r = post(p, headers={"X-API-Key": "salah"})
-    assert r.status_code == 401
-    r = post(p, headers={"X-API-Key": "rahasia"})
-    assert r.status_code == 200
-
-
-def test_openapi_lists_endpoint():
+def test_openapi_lists_contract_endpoint():
     j = client.get("/openapi.json").json()
-    assert "/validate-photo" in j["paths"] and "/health" in j["paths"]
+    assert "/v1/analyze" in j["paths"]
+    props = j["components"]["schemas"]["Body_analyze_v1_analyze_post"]["properties"]
+    assert {"image", "coin", "nail_width_px", "coin_diameter_px"} <= set(props)

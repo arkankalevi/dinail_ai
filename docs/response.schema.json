@@ -1,56 +1,28 @@
 {
  "$defs": {
-  "BlurCheck": {
+  "Coin": {
    "properties": {
-    "passed": {
-     "title": "Passed",
+    "found": {
+     "title": "Found",
      "type": "boolean"
     },
-    "score": {
-     "description": "Skor ketajaman (makin besar makin tajam)",
-     "title": "Score",
-     "type": "number"
-    }
-   },
-   "required": [
-    "passed",
-    "score"
-   ],
-   "title": "BlurCheck",
-   "type": "object"
-  },
-  "Checks": {
-   "properties": {
-    "blur": {
-     "$ref": "#/$defs/BlurCheck"
+    "center_px": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "number"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "[x, y] pada koordinat gambar asli",
+     "title": "Center Px"
     },
-    "tilt": {
-     "$ref": "#/$defs/TiltCheck"
-    },
-    "hand_detected": {
-     "$ref": "#/$defs/SimpleCheck"
-    },
-    "nail_complete": {
-     "$ref": "#/$defs/NailCheck"
-    },
-    "reference_coin_present": {
-     "$ref": "#/$defs/SimpleCheck"
-    }
-   },
-   "required": [
-    "blur",
-    "tilt",
-    "hand_detected",
-    "nail_complete",
-    "reference_coin_present"
-   ],
-   "title": "Checks",
-   "type": "object"
-  },
-  "Measurement": {
-   "description": "Slot hasil ukur. Diisi modul ukur; sementara selalu null.",
-   "properties": {
-    "nail_width_mm": {
+    "radius_px": {
      "anyOf": [
       {
        "type": "number"
@@ -60,9 +32,34 @@
       }
      ],
      "default": null,
-     "title": "Nail Width Mm"
+     "title": "Radius Px"
     },
-    "suggested_size": {
+    "diameter_px": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Diameter Px"
+    },
+    "score": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "keyakinan deteksi 0..1",
+     "title": "Score"
+    },
+    "type": {
      "anyOf": [
       {
        "type": "string"
@@ -72,150 +69,288 @@
       }
      ],
      "default": null,
-     "title": "Suggested Size"
+     "description": "jenis koin yang dipilih customer (50|100|200|500|1000)",
+     "title": "Type"
     },
-    "needs_admin_check": {
-     "default": true,
-     "title": "Needs Admin Check",
-     "type": "boolean"
-    }
-   },
-   "title": "Measurement",
-   "type": "object"
-  },
-  "NailCheck": {
-   "properties": {
-    "passed": {
-     "description": "true bila kuku terdeteksi, semuanya utuh (tidak terpotong tepi foto), dan jumlahnya 1, 4, atau 5",
-     "title": "Passed",
-     "type": "boolean"
+    "diameter_mm": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "diameter resmi jenis koin tersebut",
+     "title": "Diameter Mm"
     },
-    "detected": {
-     "description": "jumlah kuku terdeteksi",
-     "title": "Detected",
-     "type": "integer"
+    "alternatives": {
+     "items": {
+      "$ref": "#/$defs/CoinAlternative"
+     },
+     "title": "Alternatives",
+     "type": "array"
     },
-    "complete": {
-     "description": "jumlah kuku yang utuh di dalam foto",
-     "title": "Complete",
-     "type": "integer"
+    "source": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "auto | manual (tambahan)",
+     "title": "Source"
     }
    },
    "required": [
-    "passed",
-    "detected",
-    "complete"
+    "found"
    ],
-   "title": "NailCheck",
+   "title": "Coin",
    "type": "object"
   },
-  "RejectionReason": {
+  "CoinAlternative": {
    "properties": {
-    "code": {
-     "description": "BLURRY | TILTED | NO_REFERENCE | NOT_A_HAND | NAILS_NOT_VISIBLE | NAIL_CUT_OFF | NAILS_INCOMPLETE",
-     "examples": [
-      "BLURRY"
-     ],
-     "title": "Code",
+    "type": {
+     "title": "Type",
      "type": "string"
     },
-    "message": {
-     "examples": [
-      "Foto buram."
-     ],
-     "title": "Message",
-     "type": "string"
-    }
-   },
-   "required": [
-    "code",
-    "message"
-   ],
-   "title": "RejectionReason",
-   "type": "object"
-  },
-  "SimpleCheck": {
-   "properties": {
-    "passed": {
-     "title": "Passed",
-     "type": "boolean"
-    }
-   },
-   "required": [
-    "passed"
-   ],
-   "title": "SimpleCheck",
-   "type": "object"
-  },
-  "TiltCheck": {
-   "properties": {
-    "passed": {
-     "title": "Passed",
-     "type": "boolean"
-    },
-    "angle_deg": {
-     "description": "Penyimpangan dari sumbu horizontal/vertikal, derajat",
-     "title": "Angle Deg",
+    "diameter_mm": {
+     "title": "Diameter Mm",
      "type": "number"
+    },
+    "note": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Note"
     }
    },
    "required": [
-    "passed",
-    "angle_deg"
+    "type",
+    "diameter_mm"
    ],
-   "title": "TiltCheck",
+   "title": "CoinAlternative",
+   "type": "object"
+  },
+  "Nail": {
+   "properties": {
+    "width_px": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Width Px"
+    },
+    "width_mm": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Width Mm"
+    },
+    "suggestion": {
+     "$ref": "#/$defs/Suggestion"
+    }
+   },
+   "required": [
+    "suggestion"
+   ],
+   "title": "Nail",
+   "type": "object"
+  },
+  "Quality": {
+   "properties": {
+    "pass": {
+     "description": "true = foto lulus; false = tampilkan `reasons` apa adanya ke customer",
+     "title": "Pass",
+     "type": "boolean"
+    },
+    "reasons": {
+     "description": "pesan alasan penolakan beserta saran perbaikan (siap ditampilkan)",
+     "items": {
+      "type": "string"
+     },
+     "title": "Reasons",
+     "type": "array"
+    },
+    "codes": {
+     "description": "kode alasan (tambahan): BLURRY, TILTED, NO_REFERENCE, NOT_A_HAND, NAILS_NOT_VISIBLE, NAIL_CUT_OFF, THUMB_NOT_VISIBLE, THUMB_TOO_MANY, FOUR_FINGERS_INCOMPLETE",
+     "items": {
+      "type": "string"
+     },
+     "title": "Codes",
+     "type": "array"
+    },
+    "metrik": {
+     "additionalProperties": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "integer"
+       },
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "title": "Metrik",
+     "type": "object"
+    },
+    "checks": {
+     "additionalProperties": {
+      "additionalProperties": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "integer"
+        },
+        {
+         "type": "boolean"
+        },
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "type": "object"
+     },
+     "description": "status per pemeriksaan (tambahan): blur, tilt, coin, hand, nails; tiap item punya `pass`",
+     "title": "Checks",
+     "type": "object"
+    }
+   },
+   "required": [
+    "pass",
+    "reasons"
+   ],
+   "title": "Quality",
+   "type": "object"
+  },
+  "Suggestion": {
+   "properties": {
+    "size": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "selalu null sampai tabel konversi pemilik terisi; jangan menebak",
+     "title": "Size"
+    },
+    "note": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Note"
+    }
+   },
+   "title": "Suggestion",
    "type": "object"
   }
  },
  "properties": {
-  "api_version": {
-   "default": "1.2",
-   "title": "Api Version",
-   "type": "string"
-  },
-  "status": {
-   "default": "ok",
-   "description": "Selalu 'ok' pada respons 200",
-   "title": "Status",
-   "type": "string"
-  },
-  "is_eligible": {
-   "title": "Is Eligible",
+  "ok": {
+   "title": "Ok",
    "type": "boolean"
   },
-  "rejection_reasons": {
-   "items": {
-    "$ref": "#/$defs/RejectionReason"
-   },
-   "title": "Rejection Reasons",
-   "type": "array"
+  "quality": {
+   "$ref": "#/$defs/Quality"
   },
-  "suggestions": {
+  "coin": {
+   "$ref": "#/$defs/Coin"
+  },
+  "scale_px_per_mm": {
+   "anyOf": [
+    {
+     "type": "number"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "title": "Scale Px Per Mm"
+  },
+  "nail": {
+   "$ref": "#/$defs/Nail"
+  },
+  "warnings": {
    "items": {
     "type": "string"
    },
-   "title": "Suggestions",
+   "title": "Warnings",
    "type": "array"
   },
-  "checks": {
-   "$ref": "#/$defs/Checks"
-  },
-  "measurement": {
-   "$ref": "#/$defs/Measurement"
-  },
-  "processing_time_ms": {
-   "title": "Processing Time Ms",
+  "elapsed_ms": {
+   "title": "Elapsed Ms",
    "type": "integer"
+  },
+  "api_version": {
+   "default": "2.0",
+   "title": "Api Version",
+   "type": "string"
+  },
+  "photo_type": {
+   "anyOf": [
+    {
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "description": "thumb | four_fingers (tambahan)",
+   "title": "Photo Type"
   }
  },
  "required": [
-  "is_eligible",
-  "rejection_reasons",
-  "suggestions",
-  "checks",
-  "measurement",
-  "processing_time_ms"
+  "ok",
+  "quality",
+  "coin",
+  "nail",
+  "elapsed_ms"
  ],
- "title": "ValidatePhotoResponse",
+ "title": "AnalyzeResponse",
  "type": "object"
 }

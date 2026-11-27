@@ -1,64 +1,62 @@
-"""Skema respons /validate-photo (kontrak API v1.0)."""
-from typing import List, Optional
-from pydantic import BaseModel, Field
+"""Skema respons POST /v1/analyze (kontrak dari Hima dan FS; field tambahan ditandai opsional)."""
+from typing import Dict, List, Optional
+from pydantic import BaseModel, ConfigDict, Field
 
-API_VERSION = "1.2"
-
-
-class RejectionReason(BaseModel):
-    code: str = Field(..., description="BLURRY | TILTED | NO_REFERENCE | NOT_A_HAND | NAILS_NOT_VISIBLE | NAIL_CUT_OFF | NAILS_INCOMPLETE",
-                      examples=["BLURRY"])
-    message: str = Field(..., examples=["Foto buram."])
+API_VERSION = "2.0"
 
 
-class BlurCheck(BaseModel):
-    passed: bool
-    score: float = Field(..., description="Skor ketajaman (makin besar makin tajam)")
+class CheckItem(BaseModel):
+    passed: bool = Field(..., alias="pass")
+    model_config = ConfigDict(populate_by_name=True)
 
 
-class TiltCheck(BaseModel):
-    passed: bool
-    angle_deg: float = Field(..., description="Penyimpangan dari sumbu horizontal/vertikal, derajat")
+class Quality(BaseModel):
+    pass_: bool = Field(..., alias="pass", description="true = foto lulus; false = tampilkan `reasons` apa adanya ke customer")
+    reasons: List[str] = Field(..., description="pesan alasan penolakan beserta saran perbaikan (siap ditampilkan)")
+    codes: List[str] = Field(default_factory=list, description="kode alasan (tambahan): BLURRY, TILTED, NO_REFERENCE, NOT_A_HAND, "
+                             "NAILS_NOT_VISIBLE, NAIL_CUT_OFF, THUMB_NOT_VISIBLE, THUMB_TOO_MANY, FOUR_FINGERS_INCOMPLETE")
+    metrik: Dict[str, float | int | str | None] = Field(default_factory=dict)
+    checks: Dict[str, Dict[str, float | int | bool | str | None]] = Field(
+        default_factory=dict, description="status per pemeriksaan (tambahan): blur, tilt, coin, hand, nails; tiap item punya `pass`")
+    model_config = ConfigDict(populate_by_name=True)
 
 
-class SimpleCheck(BaseModel):
-    passed: bool
+class CoinAlternative(BaseModel):
+    type: str
+    diameter_mm: float
+    note: Optional[str] = None
 
 
-class NailCheck(BaseModel):
-    passed: bool = Field(..., description="true bila kuku terdeteksi, semuanya utuh (tidak terpotong tepi foto), dan jumlahnya 1, 4, atau 5")
-    detected: int = Field(..., description="jumlah kuku terdeteksi")
-    complete: int = Field(..., description="jumlah kuku yang utuh di dalam foto")
+class Coin(BaseModel):
+    found: bool
+    center_px: Optional[List[float]] = Field(None, description="[x, y] pada koordinat gambar asli")
+    radius_px: Optional[float] = None
+    diameter_px: Optional[float] = None
+    score: Optional[float] = Field(None, description="keyakinan deteksi 0..1")
+    type: Optional[str] = Field(None, description="jenis koin yang dipilih customer (50|100|200|500|1000)")
+    diameter_mm: Optional[float] = Field(None, description="diameter resmi jenis koin tersebut")
+    alternatives: List[CoinAlternative] = Field(default_factory=list)
+    source: Optional[str] = Field(None, description="auto | manual (tambahan)")
 
 
-class Checks(BaseModel):
-    blur: BlurCheck
-    tilt: TiltCheck
-    hand_detected: SimpleCheck
-    nail_complete: NailCheck
-    reference_coin_present: SimpleCheck
+class Suggestion(BaseModel):
+    size: Optional[str] = Field(None, description="selalu null sampai tabel konversi pemilik terisi; jangan menebak")
+    note: Optional[str] = None
 
 
-class Measurement(BaseModel):
-    """Slot hasil ukur. Diisi modul ukur; sementara selalu null."""
-    nail_width_mm: Optional[float] = None
-    suggested_size: Optional[str] = None
-    needs_admin_check: bool = True
+class Nail(BaseModel):
+    width_px: Optional[float] = None
+    width_mm: Optional[float] = None
+    suggestion: Suggestion
 
 
-class ValidatePhotoResponse(BaseModel):
+class AnalyzeResponse(BaseModel):
+    ok: bool
+    quality: Quality
+    coin: Coin
+    scale_px_per_mm: Optional[float] = None
+    nail: Nail
+    warnings: List[str] = Field(default_factory=list)
+    elapsed_ms: int
     api_version: str = API_VERSION
-    status: str = Field("ok", description="Selalu 'ok' pada respons 200")
-    is_eligible: bool
-    rejection_reasons: List[RejectionReason]
-    suggestions: List[str]
-    checks: Checks
-    measurement: Measurement
-    processing_time_ms: int
-
-
-class ErrorResponse(BaseModel):
-    api_version: str = API_VERSION
-    status: str = "error"
-    code: str = Field(..., description="INVALID_FILE | FILE_TOO_LARGE | UNSUPPORTED_TYPE | UNAUTHORIZED | INTERNAL_ERROR")
-    message: str
+    photo_type: Optional[str] = Field(None, description="thumb | four_fingers (tambahan)")

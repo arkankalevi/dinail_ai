@@ -4,6 +4,7 @@ import numpy as np
 from .preprocessing import preprocess
 from .checks import find_reference_coin
 from .hand_grabcut import hand_mask
+from .nails import detect_nails
 
 
 def blur_gauss(bgr, rng):
@@ -91,10 +92,14 @@ def make_synthetic(raw_bgr, rng):
         if c2 is not None and c2[1] >= 0.75 and abs(c2[0][2] - coin[0][2]) / coin[0][2] < 0.2:
             nc = remove_coin(nc, c2)
         out["no_coin"] = nc
+        # kuku terpotong: frame dipotong tepat di tengah kuku teratas (kuku pasti terpotong tepi foto)
+        nd = detect_nails(bgr, gray)
+        if nd["nails"]:
+            ty = int(min(n["center"][1] for n in nd["nails"]))
+            (cx, cy, r), _ = coin
+            if cy - r > ty + 5 and ty > 10 and bgr.shape[0] - ty > 40:
+                out["nail_cut"] = bgr[ty:].copy()
         m = hand_mask(bgr, coin)
         if m is not None and 0.02 <= (m > 0).mean() <= 0.55:
-            c = cut_nail(bgr, m, coin)
-            if c is not None:
-                out["nail_cut"] = c
             out["not_hand"] = remove_hand(bgr, m)
     return out
