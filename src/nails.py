@@ -51,7 +51,7 @@ def nail_probability(bgr: np.ndarray, tta: bool = True) -> np.ndarray:
 
 def detect_nails(bgr: np.ndarray, gray=None, circles=None, coin=None, prob_thr: float = 0.7, min_area_frac: float = 0.0006,
                  max_area_frac: float = 0.03, rel: float = 0.5, conf_min: float = 0.85, border_frac: float = 0.012,
-                 tta: bool = True) -> dict:
+                 tta: bool = True, prob=None) -> dict:
     """Deteksi kuku. Komponen disaring: ukuran masuk akal, bukan koin (lingkaran besar yang menutupinya),
     ukuran minimal `rel` kali komponen terbesar, dan keyakinan rata-rata >= conf_min.
     Komponen yang menyentuh tepi foto dianggap terpotong."""
@@ -61,7 +61,8 @@ def detect_nails(bgr: np.ndarray, gray=None, circles=None, coin=None, prob_thr: 
         gray = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY)
     if circles is None:
         circles = find_circles(gray)
-    prob = nail_probability(bgr, tta)
+    if prob is None:
+        prob = nail_probability(bgr, tta)
     m = (prob >= prob_thr).astype(np.uint8) * 255
     m = cv2.morphologyEx(m, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3)))
     n, lab, stats, cent = cv2.connectedComponentsWithStats(m)

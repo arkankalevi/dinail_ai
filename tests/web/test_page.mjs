@@ -1,11 +1,12 @@
 // Uji halaman web: memuat halaman dari server, memilih jenis foto dan berkas, kirim, lalu cek tampilan hasil.
-// Pakai: node tests/web/test_page.mjs http://localhost:8000 data/raw/FOTO_012.jpg [foto_benda.jpg]
+// Pakai: node tests/web/test_page.mjs http://localhost:8000 data/raw/FOTO_012.jpg [foto_benda.jpg] [foto_buram.jpg]
 import { JSDOM } from "jsdom";
 import fs from "node:fs";
 
 const base = process.argv[2] || "http://localhost:8000";
 const photo = process.argv[3] || "data/raw/FOTO_012.jpg";
 const objPath = process.argv[4];
+const blurPath = process.argv[5];
 let failed = 0;
 const check = (name, ok) => { console.log((ok ? "PASS " : "FAIL ") + name); if (!ok) failed++; };
 
@@ -53,6 +54,14 @@ if (objPath && fs.existsSync(objPath)) {
   d = await run(fs.readFileSync(objPath), "benda.jpg", "image/jpeg", "thumb");
   check("foto benda: ditolak", d.getElementById("verdict").textContent === "Foto ditolak");
   check("foto benda: alasan bukan tangan", d.getElementById("reasons").textContent.toLowerCase().includes("bukan foto tangan"));
+}
+
+if (blurPath && fs.existsSync(blurPath)) {
+  d = await run(fs.readFileSync(blurPath), "buram.jpg", "image/jpeg", "four_fingers");
+  check("foto buram: ditolak", d.getElementById("verdict").textContent === "Foto ditolak");
+  check("foto buram: minta unggah ulang", d.getElementById("reasons").textContent.toLowerCase().includes("upload foto ulang"));
+  const st = [...d.querySelectorAll("#checks li span:last-child")].map((x) => x.textContent);
+  check("foto buram: pemeriksaan lain tidak dilanjutkan", st.filter((x) => x === "Tidak diperiksa").length === 4);
 }
 
 d = await run(Buffer.from("bukan gambar"), "a.jpg", "image/jpeg", "thumb");

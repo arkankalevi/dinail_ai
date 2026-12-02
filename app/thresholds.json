@@ -4,6 +4,8 @@
  "sharp_nail": 0.3,
  "tilt": 15.0,
  "tilt_min_strength": 0.1,
- "coin": 0.45,
- "config": "D_reblur_per_sumbu"
+ "coin": 0.4,
+ "config": "D_reblur_per_sumbu",
+ "hand_thr": 0.7,
+ "thumb_gap": 5.0
 }

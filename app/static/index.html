@@ -27,7 +27,7 @@
   .badge.ok { color:var(--ok); background:var(--okbg); } .badge.bad { color:var(--bad); background:var(--badbg); }
   ul { margin: 8px 0 0; padding-left: 20px; } li { margin: 4px 0; }
   .checks { list-style:none; padding:0; } .checks li { display:flex; justify-content:space-between; gap:8px; border-bottom:1px solid var(--line); padding:8px 0; }
-  .checks li:last-child { border-bottom:0; } .pass { color:var(--ok); font-weight:700; } .fail { color:var(--bad); font-weight:700; }
+  .checks li:last-child { border-bottom:0; } .pass { color:var(--ok); font-weight:700; } .fail { color:var(--bad); font-weight:700; } .skip { color:var(--muted); font-weight:600; }
   .note { color:var(--muted); font-size:.88rem; margin-top:10px; }
   .err { color:var(--bad); background:var(--badbg); border-radius:10px; padding:10px 12px; }
   details { margin-top: 12px; } summary { cursor:pointer; color:var(--muted); font-size:.9rem; }
@@ -126,9 +126,12 @@
       var li = document.createElement("li");
       var name = document.createElement("span"); name.textContent = LABELS[k];
       var st = document.createElement("span");
-      st.className = c.pass ? "pass" : "fail"; st.textContent = c.pass ? "Lulus" : "Gagal";
-      if (k === "nails") st.textContent += " (" + c.detected + " kuku terdeteksi)";
-      if (k === "blur") st.textContent += " (skor " + c.score + ")";
+      if (c.skipped) { st.className = "skip"; st.textContent = "Tidak diperiksa"; }
+      else {
+        st.className = c.pass ? "pass" : "fail"; st.textContent = c.pass ? "Lulus" : "Gagal";
+        if (k === "nails") st.textContent += " (" + c.detected + " kuku terdeteksi)";
+        if (k === "blur") st.textContent += " (skor " + c.score + ")";
+      }
       li.appendChild(name); li.appendChild(st); cl.appendChild(li);
     });
     var coin = j.coin;

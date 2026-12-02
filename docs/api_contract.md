@@ -1,4 +1,4 @@
-# Kontrak API Layanan AI Validasi Foto, v2.0
+# Kontrak API Layanan AI Validasi Foto, v2.1
 
 Mengikuti kontrak dari Hima dan FS (`POST /v1/analyze`, multipart/form-data). Dua tambahan opsional dari tim AI: field `photo_type` dan beberapa field respons tambahan (`quality.codes`, `quality.checks`, `coin.source`, `photo_type`, `api_version`). Klien yang hanya memakai field kontrak asli tidak terpengaruh.
 Sumber kebenaran mesin: `docs/openapi.json` (juga di `/docs`) dan `docs/response.schema.json`.
@@ -35,9 +35,9 @@ Field: `ok`, `quality{pass, reasons, metrik}`, `coin{found, center_px, radius_px
     "pass": true,
     "reasons": [],
     "codes": [],
-    "metrik": {"ketajaman": 0.71, "kemiringan_derajat": 0.9, "kuku_terdeteksi": 4, "kuku_terpotong": 0, "skor_koin": 1.0, "jenis_foto": "four_fingers"},
+    "metrik": {"ketajaman": 0.71, "peluang_tangan": 1.0, "kemiringan_derajat": 0.9, "kuku_terdeteksi": 4, "kuku_terpotong": 0, "skor_koin": 1.0, "jenis_foto": "four_fingers"},
     "checks": {"blur": {"pass": true, "score": 0.71}, "tilt": {"pass": true, "angle_deg": 0.9}, "coin": {"pass": true},
-               "hand": {"pass": true}, "nails": {"pass": true, "detected": 4, "cut": 0}}
+               "hand": {"pass": true, "prob": 1.0}, "nails": {"pass": true, "detected": 4, "cut": 0}}
   },
   "coin": {"found": true, "center_px": [812.4, 633.0], "radius_px": 58.2, "diameter_px": 116.4, "score": 1.0,
            "type": "500", "diameter_mm": 27.0, "alternatives": [{"type": "500", "diameter_mm": 27.2, "note": "seri TE2016"}], "source": "auto"},
@@ -59,19 +59,28 @@ Field: `ok`, `quality{pass, reasons, metrik}`, `coin{found, center_px, radius_px
 - `nail.width_mm = nail_width_px / scale_px_per_mm` (null bila skala tidak ada). Hasil ukur selalu dicek admin.
 - `coin_diameter_px` (jalur admin) menggantikan hasil deteksi (`coin.source: "manual"`) dan melonggarkan syarat koin terdeteksi otomatis.
 
+### Urutan pemeriksaan dan pemeriksaan yang dilewati
+Pemeriksaan berhenti di tahap pertama yang gagal:
+1. **Ketajaman.** Foto buram langsung ditolak dan pemeriksaan **tidak dilanjutkan**. `quality.codes = ["BLURRY"]`, `reasons` memuat pesan unggah ulang, dan item `tilt`, `coin`, `hand`, `nails` pada `quality.checks` berisi `{"pass": null, "skipped": true}`.
+2. **Foto tangan** (pengklasifikasi tangan vs benda). Bukan foto tangan: `["NOT_A_HAND"]`, `checks.hand.pass = false`, sisanya dilewati.
+3. Baru setelah itu: kemiringan, koin, dan kuku (jumlah kuku selalu dilaporkan di `checks.nails.detected`, termasuk bila jenis foto tidak cocok).
+
+Pesan untuk foto buram: "Foto buram, sehingga pemeriksaan tidak dilanjutkan. Silakan upload foto ulang. Foto berikutnya tidak boleh miring, blur, atau buram; kuku harus terlihat dan tidak terpotong; dan harus ada koin patokan."
+
 ### Aturan kelayakan foto (`quality.pass`)
 Foto lulus hanya bila semuanya terpenuhi:
 1. Tajam (skor ketajaman >= 0,35) dan tidak miring (<= 15 derajat).
-2. Koin patokan terlihat di dalam foto (tanpa koin: ditolak).
-3. Foto tangan dengan kuku terdeteksi dan **tidak ada kuku yang terpotong tepi foto**.
-4. `thumb`: tepat satu kuku (jempol) terlihat; `four_fingers`: minimal empat jari dengan kuku terlihat jelas.
+2. Foto tangan (peluang tangan >= 0,7).
+3. Koin patokan terlihat di dalam foto (tanpa koin: ditolak).
+4. Kuku terdeteksi dan **tidak ada kuku yang terpotong tepi foto**.
+5. `thumb`: tepat satu kuku (jempol) terlihat; `four_fingers`: minimal empat jari dengan kuku terlihat jelas. Foto empat jari yang dikirim sebagai `thumb` ditolak (`THUMB_TOO_MANY`) dan tetap melaporkan jumlah kuku yang terdeteksi (4), bukan 1.
 
 | Kode (`quality.codes`) | Arti |
 |---|---|
-| `BLURRY` | foto buram |
+| `BLURRY` | foto buram; pemeriksaan tidak dilanjutkan, customer diminta upload ulang |
 | `TILTED` | foto miring |
 | `NO_REFERENCE` | koin patokan tidak terlihat |
-| `NOT_A_HAND` | bukan foto tangan, atau kuku tidak terdeteksi |
+| `NOT_A_HAND` | bukan foto tangan (benda lain); pemeriksaan tidak dilanjutkan |
 | `NAILS_NOT_VISIBLE` | tangan terdeteksi, tetapi kuku tidak terlihat |
 | `NAIL_CUT_OFF` | ada kuku terpotong tepi foto |
 | `THUMB_NOT_VISIBLE` | jempol atau kuku jempol tidak terlihat jelas |
@@ -91,5 +100,6 @@ Foto lulus hanya bila semuanya terpenuhi:
 - Kirim `photo_type` sesuai slot unggahan customer (jempol atau empat jari).
 
 ## Riwayat versi
-- **v2.0:** mengikuti kontrak Hima dan FS (`POST /v1/analyze`, field `image`, `coin`, `nail_width_px`, `coin_diameter_px`; respons `ok`, `quality`, `coin`, `scale_px_per_mm`, `nail`, `warnings`, `elapsed_ms`); dua jenis foto (`photo_type`); `/validate-photo` dihapus.
+- **v2.1:** pemeriksaan berhenti dini (buram, lalu bukan tangan) dengan `checks.*.skipped`; deteksi tangan memakai pengklasifikasi yang dilatih dari dataset open source (`checks.hand.prob`, `metrik.peluang_tangan`); pesan jumlah kuku terdeteksi pada penolakan jenis foto.
+- v2.0: mengikuti kontrak Hima dan FS (`POST /v1/analyze`, field `image`, `coin`, `nail_width_px`, `coin_diameter_px`; respons `ok`, `quality`, `coin`, `scale_px_per_mm`, `nail`, `warnings`, `elapsed_ms`); dua jenis foto (`photo_type`); `/validate-photo` dihapus.
 - v1.x: kontrak awal tim AI (`/validate-photo`), dicabut.

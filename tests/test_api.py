@@ -69,9 +69,20 @@ def test_object_photo_is_rejected_as_not_a_hand():
     for t in ("thumb", "four_fingers"):
         j = analyze(_object_photo(), t)
         assert j["ok"] is True and j["quality"]["pass"] is False
-        assert "NOT_A_HAND" in codes(j) and j["quality"]["checks"]["hand"]["pass"] is False
-        assert j["quality"]["checks"]["nails"]["pass"] is False
+        assert codes(j) == ["NOT_A_HAND"] and j["quality"]["checks"]["hand"]["pass"] is False   # kategori tangan tidak boleh lulus
+        assert j["quality"]["checks"]["nails"].get("skipped") is True
         assert all(isinstance(x, str) and x for x in j["quality"]["reasons"])
+
+
+def test_blurry_photo_stops_and_asks_reupload():
+    img = cv2.GaussianBlur(_object_photo(), (0, 0), 6)
+    j = analyze(img, "four_fingers")
+    assert j["quality"]["pass"] is False and codes(j) == ["BLURRY"]
+    ch = j["quality"]["checks"]
+    assert ch["blur"]["pass"] is False and all(ch[k].get("skipped") is True for k in ("tilt", "coin", "hand", "nails"))   # tidak dilanjutkan
+    msg = j["quality"]["reasons"][0].lower()
+    assert "upload foto ulang" in msg and "miring" in msg and "koin" in msg and "kuku" in msg
+    assert any("tidak dilanjutkan" in w for w in j["warnings"])
 
 
 def test_manual_coin_diameter_and_scale():
@@ -131,13 +142,23 @@ def test_good_thumb_passes():
 @pytest.mark.needs_photos
 def test_all_checks_pass_for_sharp_straight_photo():
     j = analyze(GOOD_FOUR, "four_fingers")
-    assert all(c["pass"] for c in j["quality"]["checks"].values())
+    assert all(c["pass"] is True for c in j["quality"]["checks"].values())
 
 
 @pytest.mark.needs_photos
 def test_wrong_photo_type_is_rejected():
-    assert analyze(GOOD_FOUR, "thumb")["quality"]["pass"] is False          # empat jari dikirim sebagai jempol
+    j = analyze(GOOD_FOUR, "thumb")                                          # empat jari dikirim sebagai jempol
+    assert j["quality"]["pass"] is False and "THUMB_TOO_MANY" in codes(j)
+    assert j["quality"]["checks"]["nails"]["detected"] == 4 and "4 kuku" in j["quality"]["reasons"][0]   # tetap terdeteksi 4 kuku, bukan 1
     assert analyze(GOOD_THUMB, "four_fingers")["quality"]["pass"] is False  # jempol dikirim sebagai empat jari
+
+
+@pytest.mark.needs_photos
+def test_four_finger_photo_all_criteria_pass():
+    j = analyze(GOOD_FOUR, "four_fingers")
+    ch = j["quality"]["checks"]
+    assert j["quality"]["pass"] is True
+    assert all(ch[k]["pass"] is True for k in ("blur", "tilt", "coin", "hand", "nails")) and ch["nails"]["detected"] >= 4
 
 
 @pytest.mark.needs_photos
@@ -185,6 +206,7 @@ def test_missing_coin_rejected():
     bgr, gray = preprocess(cv2.imread(GOOD_FOUR))
     j = analyze(remove_coin(bgr, find_reference_coin(gray)), "four_fingers")
     assert j["quality"]["pass"] is False and "NO_REFERENCE" in codes(j) and j["coin"]["found"] is False
+    assert j["quality"]["checks"]["coin"]["pass"] is False
 
 
 @pytest.mark.needs_photos

@@ -1,10 +1,15 @@
-# Dataset publik (dari DS)
+# Dataset open source yang dipakai
 
-Folder `03_dataset_publik` dari DS berisi `daftar_dataset_publik.csv` dan `unduh_dataset_publik.py` (daftar dan skrip unduh), tanpa foto. Foto belum dipakai di repo ini.
+Foto **tidak di-commit** (`.gitignore`). Letakkan hasil unduhan di folder yang sama bila ingin melatih ulang.
 
-Rencana pemakaian di bagian AI (hanya untuk uji dan contoh negatif; tidak dipakai untuk mengukur akurasi ukuran, sesuai batas pemakaian di Project Plan):
-- **11k Hands:** foto tangan tanpa koin sebagai contoh negatif asli kategori "tanpa patokan" (`NO_REFERENCE`).
-- **Dataset koin rupiah (Roboflow):** foto koin tanpa tangan sebagai contoh negatif asli kategori "bukan tangan" (`NOT_A_HAND`), dan tambahan uji deteksi koin.
-- **Dataset segmentasi kuku (Roboflow):** foto tangan dengan kuku sebagai contoh tangan asli, dan kemungkinan acuan posisi kuku untuk cek kuku terpotong.
+| Dataset | Sumber / lisensi | Dipakai untuk |
+|---|---|---|
+| nails_segmentation (ejakunskas) | Roboflow Universe, CC BY 4.0: https://universe.roboflow.com/ejakunskas-gmail-com/nails_segmentation-af3sr | detektor kuku (U-Net) dan contoh tangan untuk pengklasifikasi |
+| Sign-Language-Digits-Dataset (ardamavi) | GitHub, Apache-2.0: https://github.com/ardamavi/Sign-Language-Digits-Dataset | contoh tangan untuk pengklasifikasi tangan |
+| 11k Hands (Afifi, 2019) | sampel dari DS; penggunaan akademik: https://www.kaggle.com/datasets/shyambhu/hands-and-palm-images-dataset | contoh tangan untuk pengklasifikasi |
+| Foto koin rupiah di meja | sampel dari DS (sumber persisnya mengikuti `daftar_dataset_publik.csv`; konfirmasi ke DS sebelum sitasi final) | contoh benda (negatif) dan contoh negatif detektor kuku |
+| Gambar contoh OpenCV | https://github.com/opencv/opencv/tree/4.x/samples/data (Apache-2.0) | contoh benda (negatif) |
+| Gambar contoh scikit-image | paket `scikit-image` (`skimage.data`, BSD/domain publik; foto yang berisi orang tidak dipakai) | contoh benda (negatif) |
+| Bobot MobileNetV3-small pralatih ImageNet | pytorch-image-models/timm, Apache-2.0: https://github.com/huggingface/pytorch-image-models | backbone pengklasifikasi tangan |
 
-Sitasi wajib (CC BY 4.0 untuk dataset Roboflow) dan nama dataset dicantumkan di README setelah dipakai. Letakkan hasil unduhan di `data/public/` (tidak di-commit).
+Batasan dari DS: dipakai hanya untuk melatih/menguji bagian deteksi; **tidak** untuk mengukur akurasi ukuran. Cek ulang lisensi tiap berkas sebelum dokumen final.

@@ -202,3 +202,43 @@ def coin_appearance_ok(bgr, gray, coin):
     cv2.circle(d, (int(coin[0]), int(coin[1])), max(int(coin[2] * 0.7), 1), 255, -1)
     mk = d > 0
     return coin if (float(lap[mk].mean()) >= MAIN_COIN_LAP and float(sat[mk].mean()) <= MAIN_COIN_SAT) else None
+
+
+def pick_coin_ranked(bgr, gray, circles, nail_mask=None, tips=None, min_support: float = 0.45):
+    """Pilih koin patokan. Kandidat harus utuh di frame, tidak tepat di ujung jari, dan berpenampilan koin
+    (longgar: relief >= 2,0 dan saturasi <= 70). Kandidat yang menimpa komponen kuku hanya boleh bila berpenampilan koin KETAT
+    (relief >= 2,7, saturasi <= 55). Urutan: penampilan ketat dulu, lalu dukungan tepi tertinggi.
+    Bila belum ada yang cukup kuat, coba Hough yang lebih longgar. Kembalikan (cx, cy, r, support) atau None."""
+    h, w = gray.shape
+    lap = np.abs(cv2.Laplacian(cv2.GaussianBlur(gray, (0, 0), 1.0), cv2.CV_32F))
+    sat = cv2.cvtColor(bgr, cv2.COLOR_BGR2HSV)[..., 1]
+
+    def best(cs):
+        out = []
+        for cx, cy, r, sup in cs:
+            if not (cx - r >= 0 and cy - r >= 0 and cx + r <= w and cy + r <= h):
+                continue
+            if tips is not None and len(tips) and np.min(np.hypot(tips[:, 0] - cx, tips[:, 1] - cy)) < 1.3 * r:
+                continue
+            d = np.zeros(gray.shape, np.uint8)
+            cv2.circle(d, (int(cx), int(cy)), max(int(r * 0.7), 1), 255, -1)
+            mk = d > 0
+            lv, sv = float(lap[mk].mean()), float(sat[mk].mean())
+            strict = lv >= COIN_LAP and sv <= COIN_SAT
+            loose = lv >= MAIN_COIN_LAP and sv <= MAIN_COIN_SAT
+            if not loose:
+                continue
+            if nail_mask is not None:
+                disk = np.zeros_like(nail_mask)
+                cv2.circle(disk, (int(cx), int(cy)), max(int(r * 0.9), 1), 255, -1)
+                if (nail_mask[disk > 0] > 0).mean() > 0.2 and not strict:
+                    continue
+            out.append((int(strict), sup, (cx, cy, r, sup)))
+        return max(out, key=lambda t: (t[0], t[1]))[2] if out else None
+
+    b = best(circles)
+    if b is None or b[3] < min_support:
+        b2 = best(find_circles(gray, param1=100, param2=0.6))
+        if b2 is not None and (b is None or b2[3] > b[3]):
+            b = b2
+    return b

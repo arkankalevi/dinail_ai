@@ -2,7 +2,7 @@
 from typing import Dict, List, Optional
 from pydantic import BaseModel, ConfigDict, Field
 
-API_VERSION = "2.0"
+API_VERSION = "2.1"
 
 
 class CheckItem(BaseModel):
