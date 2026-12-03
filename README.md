@@ -1,6 +1,6 @@
 # Layanan AI Validasi Foto Ukuran Kuku (Dinail.co)
 
-Bagian AI dari Capstone Project Asah 2026 (tim A26-CS222), fitur milik Arkan Kalevi: **validasi kualitas foto ukuran** dan **layanan model AI yang dapat dipanggil aplikasi** (FastAPI). Kontrak API mengikuti dokumen dari Hima dan FS: `POST /v1/analyze` (lihat `docs/api_contract.md`).
+Bagian AI dari Capstone Project Asah 2026 (tim A26-CS222): **validasi kualitas foto ukuran** dan **layanan model AI yang dapat dipanggil aplikasi** (FastAPI). Kontrak API mengikuti dokumen dari Hima dan FS: `POST /v1/analyze` (lihat `docs/api_contract.md`).
 
 ## Permasalahan
 Customer dinail.co mengirim foto jempol dan foto empat jari dengan koin sebagai patokan. Foto sering buram, miring, tanpa koin, bukan tangan, atau kukunya terpotong, sehingga konfirmasi lama dan ukuran berisiko meleset. Layanan ini memeriksa foto lebih dulu dan menolaknya dengan alasan dan saran perbaikan. Bila `coin` dikirim, layanan juga menghitung skala px/mm dan lebar kuku (mm) dari `nail_width_px`; saran nomor ukuran selalu `null` (tabel konversi pemilik belum ada).
