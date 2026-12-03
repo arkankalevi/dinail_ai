@@ -108,14 +108,6 @@ uvicorn app.main:app --host 0.0.0.0 --port 8000
 curl -X POST http://localhost:8000/v1/analyze -F "image=@foto.jpg;type=image/jpeg" -F "photo_type=four_fingers" -F "coin=500" -F "nail_width_px=80"
 ```
 
-## Deploy online (VPS pribadi)
-Paket deploy ada di `deploy/` (systemd + nginx + skrip pasang + smoke test). Langkah lengkap di `deploy/DEPLOY.md`:
-```bash
-sudo bash deploy/setup_vps.sh
-bash deploy/smoke_test.sh http://IP_VPS KUNCI_API foto.jpg
-```
-File `models/nail_unet.onnx` dan `models/hand_cls.onnx` ikut di repo dan dibutuhkan layanan. Deploy ke VPS sebenarnya belum dilakukan; jalur deploy diuji lokal sebelum perubahan endpoint dan model ini dan perlu diuji ulang.
-
 ## Uji
 ```bash
 python -m pytest tests -q                       # kontrak, validasi input, aturan kelayakan, halaman (sebagian butuh foto di data/raw)
